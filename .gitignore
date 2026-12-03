@@ -1,0 +1,25 @@
+# Upstream reference clone (not part of the Fabric port repository)
+upstream-etched/
+
+# Gradle & Build
+.gradle/
+build/
+out/
+run/
+run-client/
+run-server/
+run-data/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
