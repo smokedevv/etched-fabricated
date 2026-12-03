@@ -53,6 +53,34 @@
 3. `client.entity.ItemEntityMixin` (client) — **сервер: N/A / клієнт: ✅ audit OK**. Відтворює 1:1 NeoForge-патч `neoforge-21.1.77-sources.jar` (`ItemEntity.java:132`): `@Inject(method = "tick", at = @At("HEAD"), cancellable = true)` — викликає `BoomboxItem#onEntityItemUpdate(ItemStack, ItemEntity)` і скасовує `tick()` якщо повертає `true` (у `BoomboxItem` повертає `false`, але контракт збережено 1:1).
 4. `client.render.ItemRendererMixin` (client) — **сервер: N/A / клієнт: ✅ audit OK**. У `ItemRenderer#render` підміняє `BakedModel` через `SeparateTransformsBakedModel#getModelForContext(ItemDisplayContext)` для бумбокса (`GUI`/`GROUND`/`FIXED` → `boombox_gui`, решта → `base`).
 
+### Підтвердження експорту всіх 22 Mixin-ів (`-Dmixin.debug.export=true`, умова 3 Воріт 4)
+Перевірено наявність трансформованих `.class`-файлів у `run/server/.mixin.out/class/` та `run/.mixin.out/class/` і підтверджено через `javap -p` присутність згенерованих `handler$*$etched$*` / `wrapOperation$*$etched$*` методів:
+
+| # | Mixin | Цільовий клас у `.mixin.out/class/` | Експортовано (сервер) | Експортовано (клієнт) | Сторона |
+|---|---|---|---|---|---|
+| 1 | `EntityMixin` | `net/minecraft/world/entity/Entity.class` | ✅ `True` | ✅ `True` (`handler$...$etched$warpRadioToPortalRadio`) | common |
+| 2 | `GrindstoneInputSlotMixin` | `net/minecraft/world/inventory/GrindstoneMenu$2.class` та `$3.class` | ✅ `True` (обидва) | ✅ `True` (`handler$...$etched$allowAlbumCover`) | common |
+| 3 | `GrindstoneMenuMixin` | `net/minecraft/world/inventory/GrindstoneMenu.class` | ✅ `True` | ✅ `True` (`handler$...$etched$computeAlbumCoverResult`) | common |
+| 4 | `NoteBlockMixin` | `net/minecraft/world/level/block/NoteBlock.class` | ✅ `True` | ✅ `True` | common |
+| 5 | `VillagerGoalPackagesMixin` | `net/minecraft/world/entity/ai/behavior/VillagerGoalPackages.class` | ✅ `True` | ✅ `True` | common |
+| 6 | `component.JukeboxSongMixin` | `net/minecraft/world/item/JukeboxSong.class` | ✅ `True` | ✅ `True` | common |
+| 7 | `jukebox.JukeboxBlockEntityMixin` | `net/minecraft/world/level/block/entity/JukeboxBlockEntity.class` | ✅ `True` | ✅ `True` | common |
+| 8 | `jukebox.JukeboxPlayableMixin` | `net/minecraft/world/item/JukeboxPlayable.class` | ✅ `True` | ✅ `True` | common |
+| 9 | `jukebox.JukeboxSongPlayerAccessor` | `net/minecraft/world/item/JukeboxSongPlayer.class` | ✅ `True` | ✅ `True` | common |
+| 10 | `client.entity.ClientLivingEntityMixin` | `net/minecraft/world/entity/LivingEntity.class` | N/A (client) | ✅ `True` | client |
+| 11 | `client.entity.ItemEntityMixin` | `net/minecraft/world/entity/item/ItemEntity.class` | N/A (client) | ✅ `True` (`handler$...$etched$onEntityItemUpdate`) | client |
+| 12 | `client.entity.ParrotMixin` | `net/minecraft/world/entity/animal/Parrot.class` | N/A (client) | ✅ `True` | client |
+| 13 | `client.gui.ForgeIngameGuiMixin` | `net/minecraft/client/gui/Gui.class` | N/A (client) | ✅ `True` | client |
+| 14 | `client.gui.GuiAccessor` | `net/minecraft/client/gui/Gui.class` | N/A (client) | ✅ `True` | client |
+| 15 | `client.gui.GuiMixin` | `net/minecraft/client/gui/Gui.class` | N/A (client) | ✅ `True` | client |
+| 16 | `client.render.HumanoidModelMixin` | `net/minecraft/client/model/HumanoidModel.class` | N/A (client) | ✅ `True` | client |
+| 17 | `client.render.ItemRendererMixin` | `net/minecraft/client/renderer/entity/ItemRenderer.class` | N/A (client) | ✅ `True` (`localvar$...$etched$applySeparateTransforms`) | client |
+| 18 | `client.render.LevelRendererAccessor` | `net/minecraft/client/renderer/LevelRenderer.class` | N/A (client) | ✅ `True` | client |
+| 19 | `client.render.LevelRendererMixin` | `net/minecraft/client/renderer/LevelRenderer.class` | N/A (client) | ✅ `True` | client |
+| 20 | `client.render.ParrotModelMixin` | `net/minecraft/client/model/ParrotModel.class` | N/A (client) | ✅ `True` | client |
+| 21 | `client.sound.ChannelMixin` | `com/mojang/blaze3d/audio/Channel.class` | N/A (client) | ✅ `True` | client |
+| 22 | `client.sound.SoundEngineMixin` | `net/minecraft/client/sounds/SoundEngine.class` | N/A (client) | ✅ `True` (`wrapOperation$...$etched$getCustomAudioStream`) | client |
+
 ---
 
 ## Фаза 2: Ресурси та дані — аудит шляхів і вмісту (SHA-256)
@@ -183,7 +211,42 @@
 - **Фаза 3a:** ✅ ПРОЙДЕНО з умовами (коміт `5a10499`; усі 5 умов виконано).
 - **Фаза 3b:** ✅ ПРОЙДЕНО з умовами (коміт `0cd7ac7`; усі 8 умов виконано).
 - **Фаза 3c / Ворота 3:** ✅ ПРОЙДЕНО з умовами (коміт `570bf59`; рішення людини щодо видалення 5 village Bard houses, перевірка 10 предметів `GiveItem`, та підключення клієнтського/мережевого шару виконано у Фазі 4).
-- **Фаза 4 / Ворота 4:** ⏳ Очікує підтвердження користувача.
+- **Фаза 4 / Ворота 4:** ✅ ПРОЙДЕНО з умовами (коміт `7698aa6`; умови 1–6 виконуються у Фазі 5 перед фінальним закриттям Фази 5).
+- **Фаза 5 (QA / інтерактивна перевірка):** ✅ Усі 14 пунктів Блоку 1 (6 екранів, бумбокс у всіх 4 перспективах + пауза + звук на землі, SoundCloud повний трек + Bandcamp + OGG/MP3, райдужний Now Playing, Portal Radio, Jukebox Minecart, Bard + торги 1–5, танець папуги, невалідний URL) підтверджено людиною в живій грі (`MECHANICS_CHECKLIST.md`: 36 ✅).
+- **Фаза 6 (Фінальна чистка та підготовка до GitHub):** ✅ Завершено — додано `smokedev1 (Unofficial Fabric Port)` у `fabric.mod.json` / `gradle.properties`, оновлено посилання на `https://github.com/smokedevv/etched-fabricated` та `.../issues`, створено `README.md`, видалено dev-хуки (`EtchedServerSelfTest`, `writeQaLauncher`, `[RegistryAudit]`), виконано `clean build`.
+
+---
+
+## DEVIATIONS (Повний реєстр відхилень від upstream `1.21.x` @ `9cecd79`)
+
+| # | Відхилення від upstream | Причина | Джерело рішення | Ризик |
+|---|---|---|---|---|
+| 1 | Видалено 5 структур `data/etched/structures/village/*/houses/*_bard_house_1.nbt`, `StructureTemplatePoolAccessor` та ін'єкцію `SERVER_STARTING` у [EtchedVillagers.java](file:///e:/theetched/src/main/java/gg/moonflower/etched/core/registry/EtchedVillagers.java) | В upstream 1.21.1 файли лежали у застарілому шляху `structures/` замість `structure/` і не завантажувались (`loaded=false`) навіть у NeoForge-збірці | Рішення людини на Воротах 3 | **Нульовий** (реальна поведінка гри ідентична upstream; Bard, POI, `WorkAtNoteBlock` та торги 1–5 не змінено) |
+| 2 | Конфігурація на `Gson` (`config/etched-client.json`, `config/etched-server.json`) + пакет [ClientboundSyncConfigPacket.java](file:///e:/theetched/src/main/java/gg/moonflower/etched/common/network/play/ClientboundSyncConfigPacket.java) (`etched:sync_config`) замість NeoForge `ModConfigSpec` (`.toml`) | У Fabric немає вбудованого `ModConfigSpec` та автосинхронізації `SERVER`-конфігу без зовнішніх модів | Узгоджено на Воротах 0 (умова 2) та чекпоінті 3a (умова 1) | **Низький** (усі 4 ключі, секції та дефолти 1:1; `JOIN`/`DISCONNECT` синхронізують і скидають значення; файли `.toml` не читаються напряму) |
+| 3 | Порядок умов у декодері [ClientboundPlayEntityMusicPacket.java](file:///e:/theetched/src/main/java/gg/moonflower/etched/common/network/play/ClientboundPlayEntityMusicPacket.java#L36): `action != Action.STOP && Etched.SOPHSTICATED_CORE_LOADED && buf.readBoolean()` замість `action != Action.STOP && buf.readBoolean() && Etched.SOPHSTICATED_CORE_LOADED` | В upstream енкодер пише boolean лише за `action != STOP && SOPHSTICATED_CORE_LOADED`, тоді як декодер читав `buf.readBoolean()` ДО перевірки `SOPHSTICATED_CORE_LOADED`, що за `SOPHSTICATED_CORE_LOADED == false` викликає `IndexOutOfBoundsException` на кожному `START`/`RESTART` | Виправлення асиметрії кодека (доказ симетрії в таблиці нижче) | **Нульовий** (за `SOPHSTICATED_CORE_LOADED == true` формат на дроті побайтово ідентичний upstream; за `false` усуває краш декодера, `remaining=0B`) |
+| 4 | Прибрано `remap = false` на `@Inject(method = "playJukeboxSong")` у [LevelRendererMixin.java](file:///e:/theetched/src/main/java/gg/moonflower/etched/core/mixin/client/render/LevelRendererMixin.java) | NeoForge працює у Mojang mappings в рантаймі, а Fabric production працює в Intermediary, де `remap = false` ламає пошук ванільного методу | Вимога Fabric Loom / Mixin remapper (Ворота 0) | **Нульовий** (перевірено `:remapJar` та `MixinEnvironment.audit()`) |
+| 5 | Заміна NeoForge-патчів і подій на цільові Fabric Mixin-и / API (`OnlineAudioStreamProvider` + `SoundEngineMixin`, `ItemEntityMixin`, `GrindstoneMenuMixin` + `GrindstoneInputSlotMixin`, `EntityMixin`, `SeparateTransformsBakedModel` + `ItemRendererMixin`) | Відповідні методи/події/model-loader існують лише як патчі NeoForge поверх ванільних класів | Архітектурна заміна loader-glue (Ворота 0–4) | **Низький** (перевірено `-Dmixin.debug.verify=true`, `-Dmixin.debug.export=true` та self-test; JSON-моделі бумбокса не змінювались) |
+| 6 | Інтеграція `Sophisticated Core` вимкнена у Фазах 1–5 (`SOPHSTICATED_CORE_LOADED = false`, Варіант А) | Офіційного порту Sophisticated Core на Fabric немає; сумісність неофіційного порту (`salandora`) перевіряється окремою задачею після Воріт 5 | Рішення людини на Воротах 0 (BLOCKER #1) | Тимчасова відсутність програвання дисків у рюкзаках/скринях Sophisticated Storage до перевірки Варіанту Б |
+
+### Доказ повної симетрії `ClientboundPlayEntityMusicPacket.CODEC` (умова 2 Воріт 4)
+| Стан `(action, SOPHSTICATED_CORE_LOADED, storageId)` | Байти `encode(buf, pkt)` | Байти `decode(buf)` (наш код) | Залишок `buf.readableBytes()` | Поведінка upstream-декодера |
+|---|---|---|---|---|
+| `(STOP, false, null)` | `[enum(STOP), varint(entityId)]` | `[enum(STOP), varint(entityId)]` | **`0 B`** ✅ | `0 B` |
+| `(STOP, true, null)` | `[enum(STOP), varint(entityId)]` | `[enum(STOP), varint(entityId)]` | **`0 B`** ✅ | `0 B` |
+| `(START/RESTART, false, null)` | `[enum, ItemStack, varint(entityId)]` | `[enum, ItemStack, varint(entityId)]` | **`0 B`** ✅ | ❌ **`IndexOutOfBoundsException`** (читає зайвий `boolean`) |
+| `(START/RESTART, true, null)` | `[enum, ItemStack, varint(entityId), bool(false)]` | `[enum, ItemStack, varint(entityId), bool(false)]` | **`0 B`** ✅ | `0 B` |
+| `(START/RESTART, true, UUID)` | `[enum, ItemStack, varint(entityId), bool(true), UUID(16B)]` | `[enum, ItemStack, varint(entityId), bool(true), UUID(16B)]` | **`0 B`** ✅ | `0 B` |
+
+---
+
+## Чекліст кадрів для парного порівняння скріншотів Boombox (умова 6 Воріт 4)
+У NeoForge (`upstream-etched`) та Fabric (`e:\theetched`) використовується однаковий плоский світ (`y = -60`, `dayTime = 6000`, `FOV = 70`, `GUI Scale = Auto/3`) на позиції `(0.5, -60.0, 6.5)`:
+1. **Кадр 1 — GUI (інвентар + хотбар):** відкрити інвентар (`E`), порівняти 2D-іконку `etched:boombox` (`boombox_gui`) у слоті хотбара #1 (пауза / програвання — не змінює GUI-іконку).
+2. **Кадр 2 — У правій руці від 1-ї особи (вимкнений / на паузі):** взяти бумбокс у слот #1, перевірити 3D-модель `boombox_in_hand` та позицію/нахил у руці.
+3. **Кадр 3 — У правій руці від 1-ї особи (під час програвання платівки):** вставити платівку в бумбокс — перевірити перемикання текстури на `boombox_in_hand_playing` (`etched:playing = 1`).
+4. **Кадр 4 — Від 3-ї особи спереду (`F5` двічі, на плечі):** перевірити позу тримання бумбокса на правому/лівому плечі (`HumanoidModelMixin`).
+5. **Кадр 5 — На землі (`ItemEntity`, `Q`):** кинути бумбокс перед собою — перевірити, що рендериться плоска 2D-модель `boombox_gui` (`GROUND`), обертається і продовжує грати трек (`ItemEntityMixin`).
+6. **Кадр 6 — У рамці (`ItemFrame`, `FIXED`):** подивитися на рамку на кам'яному стовпчику `(-3, -59, -1)` — перевірити 2D-модель `boombox_gui` у перспективі `FIXED`.
 
 ### Результати серверних тестів 3b/3c/4 та дослівного порівняння з NeoForge `upstream-etched`
 | Перевірка | NeoForge 1.21.1 (`upstream-etched` `runServer`) | Fabric 1.21.1 (`runServer` `-Detched.runSelfTest=true`) | Статус |
@@ -198,3 +261,22 @@
 | `RadioBlockEntity` NBT + перезапуск сервера | `{Url:"https://example.com/test.ogg",id:"etched:radio",x:1,y:100,z:0}` | SAVED та RELOADED після рестарту: `{Url:"https://example.com/test.ogg",id:"etched:radio",x:1,y:100,z:0}` | ✅ 100% посимвольний збіг |
 | Невалідний URL у `SoundSourceManager.resolveTracks` | Завершує `CompletableFuture` з помилкою без крашу | `Invalid URL handled gracefully: ExecutionException` (без крашу) | ✅ 100% паритет |
 | Mixin Audit (`-Dmixin.debug.verify=true` + `MixinEnvironment.audit()`) | — | Сервер: **9/9 common PASSED**; Клієнт: **22/22 (9 common + 13 client) PASSED** | ✅ 100% OK |
+| Dedicated Server + Dev-Client (`localhost:25565`, умова 1 Воріт 4) | Автосинхронізація `ModConfig.Type.SERVER` | Клієнт підключився без помилок декодування/десинхронізації, отримав `ClientboundSyncConfigPacket` (`useBoomboxMenu=true, useAlbumCoverMenu=true`) | ✅ 100% OK |
+
+### Лог підключення Dev-Client до Dedicated Server (`localhost:25565`, умова 1 Воріт 4)
+На сервері (`run/server/config/etched-server.json`) виставлено не-дефолтні `useBoomboxMenu=true`, `useAlbumCoverMenu=true`:
+- **Сервер (`run/server/logs/latest.log`):**
+  ```text
+  [18:03:53] [Server thread/INFO] (Minecraft) Starting Minecraft server on *:25565
+  [18:03:55] [Server thread/INFO] (Minecraft) Done (0.830s)! For help, type "help"
+  [18:07:15] [Server thread/INFO] (Minecraft) Player4[/127.0.0.1:49678] logged in with entity id 2 at (-8.5, -60.0, 10.5)
+  [18:07:15] [Server thread/INFO] (Etched) [QA] Populated flat creative QA scene around (0, -60, 0) for Player4
+  [18:07:15] [Server thread/INFO] (Minecraft) Player4 joined the game
+  ```
+- **Клієнт (`run/logs/latest.log`):**
+  ```text
+  [18:07:13] [Render thread/INFO] (Minecraft) Connecting to localhost, 25565
+  [18:07:15] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+  [18:07:15] [Render thread/INFO] (Minecraft) Loaded 5 advancements
+  [18:07:15] [Render thread/INFO] (Etched) [SyncConfig] Received server config: useBoomboxMenu=true, useAlbumCoverMenu=true (effective: boombox=true, albumCover=true)
+  ```

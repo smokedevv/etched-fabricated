@@ -20,6 +20,8 @@ run-data/
 .classpath
 .project
 
-# OS
+# OS & Logs
 .DS_Store
 Thumbs.db
+*.log
+start_qa_client.bat

@@ -32,6 +32,8 @@ public class EtchedClientPlayPacketHandler {
 
     public static void handleSyncConfig(ClientboundSyncConfigPacket pkt) {
         Etched.SERVER_CONFIG.applySynced(pkt.useBoomboxMenu(), pkt.useAlbumCoverMenu());
+        LOGGER.debug("Synced Etched server config: useBoomboxMenu={}, useAlbumCoverMenu={}",
+                pkt.useBoomboxMenu(), pkt.useAlbumCoverMenu());
     }
 
     public static void handlePlayBlockMusicPacket(ClientboundPlayBlockMusicPacket pkt) {

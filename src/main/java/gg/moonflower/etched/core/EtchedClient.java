@@ -14,7 +14,6 @@ import gg.moonflower.etched.common.network.play.handler.EtchedClientPlayPacketHa
 import gg.moonflower.etched.core.registry.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,7 +22,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.MinecartModel;
@@ -35,7 +33,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.DyedItemColor;
-import org.spongepowered.asm.mixin.MixinEnvironment;
 
 public class EtchedClient implements ClientModInitializer {
 
@@ -58,15 +55,7 @@ public class EtchedClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Etched.SERVER_CONFIG.resetSynced());
 
-        if (FabricLoader.getInstance().isDevelopmentEnvironment() && Boolean.getBoolean("etched.auditMixins")) {
-            ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
-                Etched.LOGGER.info("[SelfTest] Running MixinEnvironment.getCurrentEnvironment().audit() on CLIENT...");
-                MixinEnvironment.getCurrentEnvironment().audit();
-                Etched.LOGGER.info("[SelfTest] Mixin audit PASSED on CLIENT!");
-            });
-        }
-
-        Etched.LOGGER.info("Etched Client (Fabric 1.21.1) initialized.");
+        Etched.LOGGER.info("Etched Client (Unofficial Fabric 1.21.1 Port) initialized.");
     }
 
     private static void registerClientReceivers() {

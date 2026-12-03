@@ -8,12 +8,13 @@
     "Ocelot",
     "Jackson",
     "Farcr (Art)",
-    "AstraZoey (Sound Design)"
+    "AstraZoey (Sound Design)",
+    "smokedev1 (Unofficial Fabric Port)"
   ],
   "contact": {
-    "homepage": "https://github.com/jacksonhardaway/etched",
-    "sources": "https://github.com/jacksonhardaway/etched",
-    "issues": "https://github.com/jacksonhardaway/etched/issues"
+    "homepage": "https://github.com/smokedevv/etched-fabricated",
+    "sources": "https://github.com/smokedevv/etched-fabricated",
+    "issues": "https://github.com/smokedevv/etched-fabricated/issues"
   },
   "license": "${mod_license}",
   "custom": {
