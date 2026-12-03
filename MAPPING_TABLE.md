@@ -9,10 +9,10 @@
 
 | Категорія | NeoForge 1.21.1 (оригінал) | Fabric 1.21.1 (перевірений еквівалент) | Джерело / Примітка |
 |---|---|---|---|
-| Gradle plugin | `net.neoforged.moddev` `2.0.113` | `fabric-loom` (`1.10-SNAPSHOT` / `1.10.4` або актуальна стабільна для Gradle 8.x/Java 21) | `fabricmc.net/develop` (перевірити точний резолв у Фазі 1) |
+| Gradle plugin | `net.neoforged.moddev` `2.0.113` | `fabric-loom` `1.14.10` (Gradle `9.9.3`, JVM 21) | Перевірено по `maven.fabricmc.net` `.module` (`1.19.7` вимагає JVM 25) |
 | Minecraft | `1.21.1` | `com.mojang:minecraft:1.21.1` | Незмінно |
 | Mappings | Mojang Official + Parchment `1.21.1` / `2024.11.17` | `loom.layered() { officialMojangMappings(); parchment("org.parchmentmc.data:parchment-1.21.1:2024.11.17@zip") }` | `maven.parchmentmc.org` |
-| Loader | NeoForge `21.1.77` | `net.fabricmc:fabric-loader:0.16.14` (або `0.17.x`) + `net.fabricmc.fabric-api:fabric-api:0.116.1+1.21.1` | `fabricmc.net/develop`, Modrinth Fabric API 1.21.1 |
+| Loader | NeoForge `21.1.77` | `net.fabricmc:fabric-loader:0.20.1` + `net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1` | Перевірено через `meta.fabricmc.net` та Modrinth API |
 | Метадані мода | `src/main/templates/META-INF/neoforge.mods.toml` | `src/main/resources/fabric.mod.json` (`entrypoints`: `main`, `client`, `fabric-datagen`; `mixins`: `["etched.mixins.json"]`; `accessWidener`: `"etched.accesswidener"`) | Fabric Mod Metadata spec |
 | Java | Java 21 | Java 21 | Незмінно |
 | Стороння бібліотека (MP3) | `jarJar(implementation("com.github.umjammer:jlayer"))` (`1.0.3`, JitPack) | `implementation("com.github.umjammer:jlayer:1.0.3")` + `include("com.github.umjammer:jlayer:1.0.3")` (Fabric Loom jar-in-jar) | Fabric Loom `include` configuration + `https://jitpack.io` |

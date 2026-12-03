@@ -1,54 +1,73 @@
 # PORTING_REPORT.md — Звіт портування Etched (NeoForge 1.21.1 → Fabric 1.21.1)
 
 ## Поточний статус
-- **Поточна фаза:** Фаза 0 — Розвідка (завершено аудит, очікує проходження Воріт 0 та рішення щодо BLOCKER #1).
+- **Поточна фаза:** Фаза 1 — Каркас (завершено, подано на Ворота 1).
 - **Джерело:** `https://github.com/jacksonhardaway/etched`, гілка `1.21.x`, коміт `9cecd79`, версія мода `5.1.0`, Minecraft `1.21.1`, Java `21`.
-- **Ліцензія:** Ресурси (`assets/`, `data/`) — All Rights Reserved © 2021 Moonflower Studio; код — GPLv3. Файл `LICENSE` та автори (`Ocelot, Jackson, Farcr (Art), AstraZoey (Sound Design)`) зберігаються без змін.
+- **Ліцензія:** Ресурси (`assets/`, `data/`) — All Rights Reserved © 2021 Moonflower Studio; код — GPLv3. Файл [LICENSE](file:///e:/theetched/LICENSE) скопійовано байт-в-байт з оригіналу та включено в зібраний jar (`LICENSE_etched`). Автори (`Ocelot, Jackson, Farcr (Art), AstraZoey (Sound Design)`) збережені у `fabric.mod.json`.
 
 ---
 
-## Результати Фази 0 (Аудит)
-Проаналізовано весь вихідний код (`125` Java-файлів, `16` mixin-ів, `2` записи Access Transformer, усі ресурси та згенеровані дані).
+## Зафіксовані версії інструментарію (Фаза 1, перевірено по офіційних API)
+| Компонент | Версія | Джерело перевірки |
+|---|---|---|
+| JDK | OpenJDK 21 (`C:\Program Files\Java\jdk-21.0.11`) | Локальний JDK 21 + `JavaLanguageVersion.of(21)` |
+| Gradle | `9.9.3` | `services.gradle.org/versions/current` |
+| Fabric Loom | `1.14.10` | `maven.fabricmc.net` `.module` (остання стабільна гілка під JVM 21; `1.19.7` вимагає JVM 25) |
+| Minecraft | `1.21.1` | Незмінно |
+| Mappings | Mojang Official + Parchment `1.21.1 / 2024.11.17` | `maven.parchmentmc.org` |
+| Fabric Loader | `0.20.1` | `meta.fabricmc.net/v2/versions/loader/1.21.1` |
+| Fabric API | `0.116.18+1.21.1` | Modrinth API (`P7dR8mSH`) |
+| JLayer (MP3) | `com.github.umjammer:jlayer:1.0.3` | JitPack, запаковано через `include` у `META-INF/jars/jlayer-1.0.3.jar` |
 
-### Ключові технічні знахідки
-1. **Приховані NeoForge-патчі (без імпорту `net.neoforged.*`):**
-   - `AbstractOnlineSoundInstance#getStream` / `StopListeningSound#getStream` (NeoForge-патч `SoundInstance`) → потребує інтерфейсу + `SoundEngineMixin` на Fabric.
-   - `BoomboxItem#onEntityItemUpdate` (`IItemExtension`) → потребує клієнтського `ItemEntityMixin`.
-   - `AlbumCoverItem#canGrindstoneRepair` + `GrindstoneEvent.OnPlaceItem` → потребує `GrindstoneMenuMixin`.
-   - `RadioBlock#getCloneItemStack` (NeoForge-сигнатура `IBlockExtension`) → ванільна сигнатура `getCloneItemStack(LevelReader, BlockPos, BlockState)`.
-   - `MinecartJukeboxItem` використовує `BaseRailBlock#getRailDirection` (NeoForge-метод) → ванільний `blockstate.getValue(railBlock.getShapeProperty())`.
-   - `MusicDiscCloningRecipe` використовує `ItemStack#hasCraftingRemainingItem/getCraftingRemainingItem` → Fabric `getRecipeRemainder()` / ванільний `Item#getCraftingRemainingItem()`.
-   - `AlbumCoverItemRenderer` використовує NeoForge `ModelData.EMPTY` та `BakedModel#applyTransform` → ванільні `model.getQuads(null, dir, random)` та `model.getTransforms().getTransform(...).apply(...)`.
-   - `LevelRendererMixin` має `remap = false` на `playJukeboxSong` — обов'язково прибрати для роботи на Fabric Intermediary у production jar.
+---
 
-2. **Loader-залежні ресурси (лише 2 файли з усіх ресурсів):**
-   - `assets/etched/models/item/boombox.json` та `assets/etched/models/item/boombox_playing.json` використовують `"loader": "neoforge:separate_transforms"`.
-   - **Рішення:** у Fabric замінимо ці 2 JSON на стандартні моделі (або `boombox_in_hand` з `overrides`), а підміну на `boombox_gui` у перспективах `gui`/`ground`/`fixed` реалізуємо через `ModelLoadingPlugin` + клієнтський `ItemRendererMixin` (100% візуальний паритет). Усі інші текстури, моделі, звуки, lang, рецепти, лут-таблиці, теги (`c:` вже сумісні!) та структури будуть скопійовані байт-в-байт.
+## Аудит усіх 16 оригінальних Mixin-ів під Loom (Mojang + Parchment 1.21.1)
 
-3. **Стороння бібліотека:**
-   - `com.github.umjammer:jlayer:1.0.3` (з JitPack) — декодер MP3. У Fabric Loom буде запаковано через `include(...)` (jar-in-jar).
+Перевірено через `javap -p` по реальному `minecraft-merged-...-1.21.1-loom.mappings.1_21_1.layered...jar`:
 
-4. **Конфіги:**
-   - Обрано власну легковагову JSON-реалізацію на базі вбудованого в MC `Gson` (`config/etched-client.json`, `config/etched-server.json`), щоб `etched.jar` запускався на чистому профілі лише з Fabric API без додаткових залежностей (вимога Фази 6).
+| # | Mixin оригіналу | Цільовий клас MC 1.21.1 | Статус на Fabric 1.21.1 | Деталі / Необхідні правки |
+|---|---|---|---|---|
+| 1 | `NoteBlockMixin` | `net.minecraft.world.level.block.NoteBlock` | **працює** | Перевизначає `isPathfindable(BlockState, PathComputationType)` з `BlockBehaviour`. Без змін. |
+| 2 | `StructureTemplatePoolAccessor` | `StructureTemplatePool` | **працює** | Поле `ObjectArrayList<StructurePoolElement> templates` підтверджено через `javap`. |
+| 3 | `VillagerGoalPackagesMixin` | `VillagerGoalPackages` | **працює** | `getWorkPackage(VillagerProfession, float)` та `getMinimalLookBehavior()` підтверджені; замінити `EtchedVillagers.BARD.get()` на пряме поле `EtchedVillagers.BARD`. |
+| 4 | `component.JukeboxSongMixin` | `JukeboxSong` | **працює** | Поля `description` і `soundEvent` підтверджені. Без змін. |
+| 5 | `jukebox.JukeboxBlockEntityMixin` | `JukeboxBlockEntity` | **переписано** | `setTheItem`, `getComparatorOutput`, `canPlaceItem`, `jukeboxSongPlayer`, `onSongChanged`, `item` підтверджені; замінити `PacketDistributor.sendToPlayersNear` на `PlayerLookup.around` + `ServerPlayNetworking.send`. |
+| 6 | `jukebox.JukeboxPlayableMixin` | `JukeboxPlayable` | **працює** | `tryInsertIntoJukebox(Level, BlockPos, ItemStack, Player)` підтверджено. Без змін. |
+| 7 | `jukebox.JukeboxSongPlayerAccessor` | `JukeboxSongPlayer` | **працює** | Поле `long ticksSinceSongStarted` підтверджено. Без змін. |
+| 8 | `client.entity.ClientLivingEntityMixin` | `LivingEntity` | **працює** | `public void tick()` підтверджено. Без змін. |
+| 9 | `client.entity.ParrotMixin` | `Parrot` | **працює** | `jukebox`, `partyParrot`, `aiStep()` підтверджені. Без змін. |
+| 10 | `client.gui.ForgeIngameGuiMixin` | `Gui` | **працює** | `renderOverlayMessage(GuiGraphics, DeltaTracker)` підтверджено. Без змін (рекомендується зберегти логіку 1:1). |
+| 11 | `client.gui.GuiAccessor` | `Gui` | **працює** | Поля `overlayMessageString`, `overlayMessageTime` підтверджені. Без змін. |
+| 12 | `client.gui.GuiMixin` | `Gui` | **працює** | `setNowPlaying(Component)` підтверджено. Без змін. |
+| 13 | `client.render.HumanoidModelMixin` | `HumanoidModel` | **працює** | `leftArm`, `rightArm`, `poseRightArm`, `poseLeftArm`, `setupAttackAnimation` підтверджені. MixinExtras `0.5.5` вже у Fabric Loader. |
+| 14 | `client.render.LevelRendererAccessor` | `LevelRenderer` | **працює** | Поле `Map<BlockPos, SoundInstance> playingJukeboxSongs` підтверджено. |
+| 15 | `client.render.LevelRendererMixin` | `LevelRenderer` | **переписано** | `playJukeboxSong(Holder<JukeboxSong>, BlockPos)` та `notifyNearbyEntities` підтверджені. **КРИТИЧНО:** прибрати `remap = false` у рядках 46 і 51, інакше зламається в production jar на Intermediary. |
+| 16 | `client.render.ParrotModelMixin` | `ParrotModel` | **працює** | `head`, `body`, `leftWing`, `rightWing`, `tail`, `getState`, `setupAnim(Parrot, FFFFF)` підтверджені. |
+| 17 | `client.sound.ChannelMixin` | `com.mojang.blaze3d.audio.Channel` | **працює** | `stop`, `play`, `stopped`, `attachStaticBuffer`, `attachBufferStream` підтверджені. |
+| 18 | `client.sound.SoundEngineMixin` | `SoundEngine` | **переписано** | `tickNonPaused()` і `play(SoundInstance)` підтверджені. Додати перехоплення `SoundBufferLibrary#getStream` у `play()` для `AbstractOnlineSoundInstance` / `StopListeningSound` (замість NeoForge-патчу `SoundInstance#getStream`). |
+| — | `client.ItemStackMixin` *(закоментовано в оригіналі)* | `ItemStack` | **замінено API** | В оригіналі весь файл закоментовано (`// FIXME`), не входив у `etched.mixins.json` (замінено на `ItemTooltipCallback`). Не переносимо. |
 
-5. **Середовище збірки:**
-   - У системі за замовчуванням `java -version` = OpenJDK 17 (`17.0.21.1`). У Фазі 1 перевіримо наявність JDK 21 або дозволимо Gradle Foojay Toolchain Resolver автоматично завантажити JDK 21.
+### Нові Fabric-специфічні Mixin-и (замість NeoForge Event/Extension хуків)
+1. `GrindstoneMenuMixin` (common) — замінює `GrindstoneEvent.OnPlaceItem` + `AlbumCoverItem#canGrindstoneRepair`.
+2. `EntityMixin` (common) — замінює `EntityTravelToDimensionEvent` (`Entity#changeDimension(DimensionTransition)` підтверджено через `javap`).
+3. `ItemEntityMixin` (client) — замінює `BoomboxItem#onEntityItemUpdate`.
+4. `ItemRendererMixin` (client) — замінює `"loader": "neoforge:separate_transforms"` для 3D/2D моделей бумбокса.
+
+---
+
+## Loader-залежні зміни (документовані)
+1. **Формат конфігів (`toml → json`):** Замість `ModConfigSpec` (NeoForge TOML) використовується власна легковагова JSON-реалізація на вбудованому `Gson` (`config/etched-client.json`, `config/etched-server.json`) зі збереженням 1:1 усіх 4 ключів та дефолтних значень (`forceStereo=false`, `smoothParrotAnimation=true`, `useBoomboxMenu=false`, `useAlbumCoverMenu=false`).
+2. **Boombox моделі (`boombox.json`, `boombox_playing.json`):** Буде задокументовано у Фазі 2 після переносу ресурсів.
 
 ---
 
 ## ⛔ BLOCKER #1: Опціональна інтеграція Sophisticated Core
-
-- **Суть:** Оригінальний NeoForge-мод має опціональну залежність `sophisticatedcore` (`1.4.2.1467`), яка дозволяє програвати платівки Etched у Jukebox Upgrade модів Sophisticated Backpacks / Sophisticated Storage (`SophisticatedCoreCompat.java`, `EtchedDiscHandler.java`, 2 рядки в `SoundTracker.java`).
-- **Проблема:** Офіційного Fabric-порту `Sophisticated Core` для 1.21.1 від P3pp3rF1y **не існує**. Є лише неофіційний порт спільноти (`Sophisticated Core (Unofficial Fabric Port)` від `salandora`).
-- **Перевірені альтернативи:**
-  - **Варіант А (Рекомендовано для чистого старту):** Відкласти або вимкнути інтеграцію Sophisticated Core на Fabric (задокументувати як відоме обмеження), оскільки офіційного Fabric-моду немає, а сама інтеграція є `optional` і не впливає на жодну основну механіку Etched.
-  - **Варіант Б:** Підключити неофіційний Fabric-порт (`maven.modrinth:sophisticated-core-unofficial-fabric-port:...`) як `modCompileOnly` (опціональна інтеграція при наявності мода), якщо його API містить `IDiscHandler` / `DiscHandlerRegistry` / `StorageSoundHandler`.
-- **Потрібне рішення людини:** Оберіть **Варіант А** або **Варіант Б** перед Фазою 3/4.
+- **Рішення користувача (Ворота 0):**
+  - **Фази 1–5:** **Варіант А** — без Sophisticated Core, чистий запуск лише з Fabric API.
+  - **Після Воріт 5:** Окрема обмежена перевірка **Варіанту Б** — перевірити сумісність API неофіційного Fabric-порту (`salandora`) з `IDiscHandler` / `DiscHandlerRegistry` / `StorageSoundHandler`. Якщо сумісне — підключити `modCompileOnly` і перевірити в грі; якщо ні — залишити Варіант А і записати у відомі обмеження.
 
 ---
 
-## Журнал змін ресурсів (loader-залежних)
-*(Буде заповнено у Фазі 2)*
-
 ## Історія воріт
-- **Ворота 0:** Очікує підтвердження користувача (та рішення щодо BLOCKER #1).
+- **Ворота 0:** ✅ ПРОЙДЕНО (коміт `42e2011`).
+- **Ворота 1:** ⏳ Очікує підтвердження користувача.
