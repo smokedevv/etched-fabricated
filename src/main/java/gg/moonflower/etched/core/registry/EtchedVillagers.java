@@ -2,19 +2,14 @@ package gg.moonflower.etched.core.registry;
 
 import com.google.common.collect.ImmutableSet;
 import gg.moonflower.etched.core.Etched;
-import gg.moonflower.etched.core.mixin.StructureTemplatePoolAccessor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper;
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.worldgen.ProcessorLists;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -27,15 +22,10 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
-import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 public class EtchedVillagers {
 
@@ -51,10 +41,7 @@ public class EtchedVillagers {
 
     public static void init() {
         registerStaticTrades();
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-            registerTier5DiscTrades();
-            addVillagePieces(server.registryAccess());
-        });
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> registerTier5DiscTrades());
     }
 
     private static void registerStaticTrades() {
@@ -112,48 +99,6 @@ public class EtchedVillagers {
             bardTrades.put(5, tier5.toArray(new VillagerTrades.ItemListing[0]));
             discTradesRegistered = true;
         });
-    }
-
-    private static void addVillagePieces(RegistryAccess.Frozen access) {
-        Optional<Registry<StructureTemplatePool>> templateRegistryOptional = access.registry(Registries.TEMPLATE_POOL);
-        Optional<Registry<StructureProcessorList>> processorListRegistyOptional = access.registry(Registries.PROCESSOR_LIST);
-
-        if (templateRegistryOptional.isEmpty() || processorListRegistyOptional.isEmpty()) {
-            return;
-        }
-
-        Registry<StructureTemplatePool> templatePools = templateRegistryOptional.get();
-        Registry<StructureProcessorList> processorLists = processorListRegistyOptional.get();
-        createVillagePiece(templatePools, processorLists, "plains", "bard_house", 1, 2, ProcessorLists.MOSSIFY_10_PERCENT, ProcessorLists.ZOMBIE_PLAINS);
-        createVillagePiece(templatePools, processorLists, "desert", "bard_house", 1, 2, ProcessorLists.ZOMBIE_DESERT);
-        createVillagePiece(templatePools, processorLists, "savanna", "bard_house", 1, 4, ProcessorLists.ZOMBIE_SAVANNA);
-        createVillagePiece(templatePools, processorLists, "snowy", "bard_house", 1, 4, ProcessorLists.ZOMBIE_SNOWY);
-        createVillagePiece(templatePools, processorLists, "taiga", "bard_house", 1, 4, ProcessorLists.MOSSIFY_10_PERCENT, ProcessorLists.ZOMBIE_TAIGA);
-    }
-
-    private static void createVillagePiece(Registry<StructureTemplatePool> templatePools, Registry<StructureProcessorList> processorLists, String village, String name, int houseId, int weight, ResourceKey<StructureProcessorList> zombieProcessor) {
-        createVillagePiece(templatePools, processorLists, village, name, houseId, weight, ResourceKey.create(Registries.PROCESSOR_LIST, ResourceLocation.withDefaultNamespace(name)), zombieProcessor);
-    }
-
-    private static void createVillagePiece(Registry<StructureTemplatePool> templatePools, Registry<StructureProcessorList> processorLists, String village, String name, int houseId, int weight, ResourceKey<StructureProcessorList> normalProcessor, ResourceKey<StructureProcessorList> zombieProcessor) {
-        EtchedVillagers.addToPool(templatePools.get(ResourceLocation.withDefaultNamespace("village/" + village + "/houses")), Etched.etchedPath("village/" + village + "/houses/" + village + "_" + name + "_" + houseId), processorLists.getHolder(normalProcessor).orElse(null), weight);
-        EtchedVillagers.addToPool(templatePools.get(ResourceLocation.withDefaultNamespace("village/" + village + "/zombie/houses")), Etched.etchedPath("village/" + village + "/houses/" + village + "_" + name + "_" + houseId), processorLists.getHolder(zombieProcessor).orElse(null), weight);
-    }
-
-    private static void addToPool(@Nullable StructureTemplatePool pool, ResourceLocation pieceId, @Nullable Holder<StructureProcessorList> processorList, int weight) {
-        if (pool == null || processorList == null) {
-            return;
-        }
-
-        StructurePoolElement piece = StructurePoolElement.legacy(pieceId.toString(), processorList).apply(StructureTemplatePool.Projection.RIGID);
-        List<StructurePoolElement> templates = ((StructureTemplatePoolAccessor) pool).getTemplates();
-        if (templates == null) {
-            return;
-        }
-
-        for (int i = 0; i < weight; i++) {
-            templates.add(piece);
-        }
     }
 
     private static VillagerTrades.ItemListing trade(ItemLike item, int emeralds, int itemCount, int maxUses, int xpGain, boolean sellToVillager) {

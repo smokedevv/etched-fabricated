@@ -3,6 +3,7 @@ package gg.moonflower.etched.core;
 import com.mojang.logging.LogUtils;
 import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
+import gg.moonflower.etched.common.network.EtchedMessages;
 import gg.moonflower.etched.common.sound.download.BandcampSource;
 import gg.moonflower.etched.common.sound.download.SoundCloudSource;
 import gg.moonflower.etched.core.registry.*;
@@ -28,6 +29,7 @@ import java.util.Map;
 
 public class Etched implements ModInitializer {
 
+    public static final boolean SOPHSTICATED_CORE_LOADED = false;
     public static final String MOD_ID = "etched";
     public static final Logger LOGGER = LogUtils.getLogger();
     public static final EtchedConfig.Client CLIENT_CONFIG = new EtchedConfig.Client();
@@ -48,6 +50,7 @@ public class Etched implements ModInitializer {
         EtchedMenus.init();
         EtchedRecipes.init();
         EtchedVillagers.init();
+        EtchedMessages.init();
 
         registerItemGroups();
         registerCauldronInteractions();

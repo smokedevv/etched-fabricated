@@ -2,6 +2,7 @@ package gg.moonflower.etched.common.menu;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
+import gg.moonflower.etched.common.network.play.SetAlbumJukeboxTrackPacket;
 import gg.moonflower.etched.core.registry.EtchedMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
@@ -55,10 +56,10 @@ public class AlbumJukeboxMenu extends AbstractContainerMenu {
         }
     }
 
-    public boolean setPlayingTrack(Level level, int playingIndex, int track) {
+    public boolean setPlayingTrack(Level level, SetAlbumJukeboxTrackPacket pkt) {
         BlockEntity blockEntity = level.getBlockEntity(this.pos);
         if (blockEntity instanceof AlbumJukeboxBlockEntity jukebox) {
-            return jukebox.setPlayingIndex(playingIndex, track);
+            return jukebox.setPlayingIndex(pkt.playingIndex(), pkt.track());
         }
         return false;
     }

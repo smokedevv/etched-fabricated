@@ -1,6 +1,7 @@
 package gg.moonflower.etched.common.blockentity;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
+import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.block.AlbumJukeboxBlock;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.core.Etched;
@@ -53,7 +54,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
     public static void tickClient(Level level, BlockPos pos, BlockState state, AlbumJukeboxBlockEntity entity) {
         if (!entity.loaded) {
             entity.loaded = true;
-            // SoundTracker.playAlbum wired in Phase 4
+            SoundTracker.playAlbum(entity, state, level, pos, false);
         }
 
         if (entity.isPlaying()) {
@@ -101,7 +102,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
             ContainerHelper.loadAllItems(tag, this.items, registries);
         }
         if (this.loaded) {
-            // SoundTracker.playAlbum wired in Phase 4
+            SoundTracker.playAlbum(this, this.getBlockState(), this.level, this.getBlockPos(), false);
         }
     }
 

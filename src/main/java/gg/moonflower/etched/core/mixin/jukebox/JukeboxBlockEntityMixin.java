@@ -1,6 +1,8 @@
 package gg.moonflower.etched.core.mixin.jukebox;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
+import gg.moonflower.etched.common.network.EtchedMessages;
+import gg.moonflower.etched.common.network.play.ClientboundPlayBlockMusicPacket;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -45,7 +47,7 @@ public abstract class JukeboxBlockEntityMixin extends BlockEntity {
         if (this.level instanceof ServerLevel serverLevel) {
             BlockPos pos = this.getBlockPos();
             if (PlayableRecord.isPlayableRecord(stack)) {
-                // ClientboundPlayBlockMusicPacket broadcast wired in Phase 4
+                EtchedMessages.sendToPlayersNear(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 64, new ClientboundPlayBlockMusicPacket(stack.copy(), pos, null));
                 this.etched$playing = true;
             } else if (this.etched$playing) {
                 this.etched$playing = false;

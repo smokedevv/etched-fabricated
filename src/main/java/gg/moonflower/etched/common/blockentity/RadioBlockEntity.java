@@ -1,5 +1,6 @@
 package gg.moonflower.etched.common.blockentity;
 
+import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.block.RadioBlock;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.minecraft.core.BlockPos;
@@ -34,7 +35,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     public static void tickClient(Level level, BlockPos pos, BlockState state, RadioBlockEntity blockEntity) {
         if (!blockEntity.loaded) {
             blockEntity.loaded = true;
-            // SoundTracker.playRadio wired in Phase 4
+            SoundTracker.playRadio(blockEntity.url, state, level, pos);
         }
 
         if (blockEntity.isPlaying()) {
@@ -49,7 +50,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
         super.loadAdditional(tag, registries);
         this.url = tag.contains("Url", Tag.TAG_STRING) ? tag.getString("Url") : null;
         if (this.loaded) {
-            // SoundTracker.playRadio wired in Phase 4
+            SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 
@@ -76,7 +77,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     public void clearContent() {
         this.url = null;
         if (this.level != null && this.level.isClientSide()) {
-            // SoundTracker.playRadio wired in Phase 4
+            SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 

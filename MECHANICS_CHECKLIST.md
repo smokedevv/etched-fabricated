@@ -107,7 +107,7 @@
 78. ⬜ Професія `etched:bard` і POI `etched:bard` (робоче місце — `minecraft:note_block`, не прохідний для pathfinding через `NoteBlockMixin`).
 79. ⬜ Поведінка `WorkAtNoteBlock`: Бард підходить до нотного блоку та програє на ньому ноти (`VillagerGoalPackagesMixin`).
 80. ⬜ Усі 5 рівнів торгів Барда ідентичні оригіналу (включно з 5-м рівнем для `#minecraft:creeper_drop_music_discs`).
-81. ⬜ Додавання структур `bard_house_1` у village template pools (plains, desert, savanna, snowy, taiga + zombie-варіанти) при `SERVER_STARTING`.
+81. ➖ ~~Додавання структур `bard_house_1` у village template pools~~ — **ВИДАЛЕНО за рішенням людини** (у upstream NeoForge 1.21.1 також не завантажувалось через каталог `structures/` замість `structure/`).
 
 ## 13. Мультиплеєр, Dedicated Server, Збереження
 82. ⬜ Dedicated server запускається чисто без крашів `NoClassDefFoundError` на клієнтських класах.

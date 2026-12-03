@@ -12,12 +12,15 @@ import gg.moonflower.etched.common.component.DiscAppearanceComponent;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.component.MusicTrackComponent;
 import gg.moonflower.etched.common.item.MusicLabelItem;
+import gg.moonflower.etched.common.network.EtchedMessages;
+import gg.moonflower.etched.common.network.play.ClientboundInvalidEtchUrlPacket;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.*;
 import net.minecraft.ResourceLocationException;
 import net.minecraft.Util;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -256,7 +259,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             return;
         }
 
-        // ClientboundInvalidEtchUrlPacket("") wired in Phase 4
+        EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(""));
         this.resultSlot.set(ItemStack.EMPTY);
         if (this.labelIndex.get() >= 0 && this.labelIndex.get() < DiscAppearanceComponent.LabelPattern.values().length) {
             ItemStack discStack = this.discSlot.getItem().copy();
@@ -322,7 +325,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                                 data = Arrays.copyOfRange(tracks, 1, tracks.length);
                             }
                         } catch (Exception e) {
-                            // ClientboundInvalidEtchUrlPacket wired in Phase 4
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
                             if (e instanceof CompletionException ex) {
                                 throw ex;
                             }
@@ -333,14 +336,17 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                             checkStatus(this.url);
                             data[0] = data[0].withUrl(this.url);
                         } catch (UnknownHostException e) {
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
                             throw new CompletionException("Invalid URL", e);
                         } catch (Exception e) {
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid URL", e);
                         }
                     } else {
                         try {
                             data[0] = data[0].withUrl(ResourceLocation.parse(this.url).toString());
                         } catch (ResourceLocationException e) {
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid Location", e);
                         }
                     }

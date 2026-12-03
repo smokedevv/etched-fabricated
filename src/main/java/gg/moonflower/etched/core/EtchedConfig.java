@@ -80,16 +80,34 @@ public class EtchedConfig {
         public final BooleanValue useBoomboxMenu = new BooleanValue(false);
         public final BooleanValue useAlbumCoverMenu = new BooleanValue(false);
 
+        private boolean localUseBoomboxMenu = false;
+        private boolean localUseAlbumCoverMenu = false;
+
         public void load() {
             Path path = FabricLoader.getInstance().getConfigDir().resolve(Etched.MOD_ID + "-server.json");
             JsonObject root = readJson(path);
             if (root != null) {
                 JsonObject boombox = getSection(root, SECTION_BOOMBOX);
-                this.useBoomboxMenu.set(getBoolean(boombox, KEY_USE_BOOMBOX_MENU, this.useBoomboxMenu.getDefault()));
+                this.localUseBoomboxMenu = getBoolean(boombox, KEY_USE_BOOMBOX_MENU, this.useBoomboxMenu.getDefault());
                 JsonObject albumCover = getSection(root, SECTION_ALBUM_COVER);
-                this.useAlbumCoverMenu.set(getBoolean(albumCover, KEY_USE_ALBUM_COVER_MENU, this.useAlbumCoverMenu.getDefault()));
+                this.localUseAlbumCoverMenu = getBoolean(albumCover, KEY_USE_ALBUM_COVER_MENU, this.useAlbumCoverMenu.getDefault());
+            } else {
+                this.localUseBoomboxMenu = this.useBoomboxMenu.getDefault();
+                this.localUseAlbumCoverMenu = this.useAlbumCoverMenu.getDefault();
             }
+            this.useBoomboxMenu.set(this.localUseBoomboxMenu);
+            this.useAlbumCoverMenu.set(this.localUseAlbumCoverMenu);
             this.save(path);
+        }
+
+        public void applySynced(boolean useBoomboxMenu, boolean useAlbumCoverMenu) {
+            this.useBoomboxMenu.set(useBoomboxMenu);
+            this.useAlbumCoverMenu.set(useAlbumCoverMenu);
+        }
+
+        public void resetSynced() {
+            this.useBoomboxMenu.set(this.localUseBoomboxMenu);
+            this.useAlbumCoverMenu.set(this.localUseAlbumCoverMenu);
         }
 
         private void save(Path path) {

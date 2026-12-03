@@ -1,17 +1,25 @@
 package gg.moonflower.etched.common.item;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
+import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.component.PausedComponent;
 import gg.moonflower.etched.common.component.PlayingRecordComponent;
 import gg.moonflower.etched.common.menu.BoomboxMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -21,15 +29,72 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 public class BoomboxItem extends Item implements ContainerItem {
 
+    private static final Map<Integer, ItemStack> PLAYING_RECORDS = new Int2ObjectArrayMap<>();
     private static final Component PAUSE = Component.translatable("item." + Etched.MOD_ID + ".boombox.pause", Component.keybind("key.sneak"), Component.keybind("key.use")).withStyle(ChatFormatting.GRAY);
 
     public BoomboxItem(Properties properties) {
         super(properties);
+    }
+
+    @Environment(EnvType.CLIENT)
+    public static void onLivingEntityUpdateClient(LivingEntity entity) {
+        ItemStack newPlayingRecord = ItemStack.EMPTY;
+
+        if (entity instanceof Player player && Minecraft.getInstance().cameraEntity == entity) {
+            ItemStack carried = player.inventoryMenu.getCarried();
+            if (hasRecord(carried) && !carried.has(EtchedComponents.PAUSED)) {
+                newPlayingRecord = getRecord(carried);
+            }
+        }
+
+        if (newPlayingRecord.isEmpty()) {
+            for (InteractionHand hand : InteractionHand.values()) {
+                ItemStack stack = entity.getItemInHand(hand);
+                if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+                    newPlayingRecord = getRecord(stack);
+                    break;
+                }
+            }
+        }
+
+        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().cameraEntity == entity) {
+            for (ItemStack stack : player.getInventory().items) {
+                if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+                    newPlayingRecord = getRecord(stack);
+                    break;
+                }
+            }
+        }
+
+        updatePlaying(entity, newPlayingRecord);
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static void updatePlaying(Entity entity, ItemStack record) {
+        if (!ItemStack.matches(PLAYING_RECORDS.getOrDefault(entity.getId(), ItemStack.EMPTY), record)) {
+            SoundTracker.playBoombox(entity.getId(), record);
+            if (record.isEmpty()) {
+                PLAYING_RECORDS.remove(entity.getId());
+            } else {
+                PLAYING_RECORDS.put(entity.getId(), record);
+            }
+        }
+    }
+
+    @Environment(EnvType.CLIENT)
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        if (!entity.level().isClientSide()) {
+            return false;
+        }
+        updatePlaying(entity, !stack.has(EtchedComponents.PAUSED) ? getRecord(stack) : ItemStack.EMPTY);
+        return false;
     }
 
     @Override
@@ -117,6 +182,19 @@ public class BoomboxItem extends Item implements ContainerItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(PAUSE);
+    }
+
+    public static @Nullable InteractionHand getPlayingHand(LivingEntity entity) {
+        if (!PLAYING_RECORDS.containsKey(entity.getId())) {
+            return null;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = entity.getItemInHand(hand);
+            if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
+                return hand;
+            }
+        }
+        return null;
     }
 
     public static boolean hasRecord(ItemStack stack) {

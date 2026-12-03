@@ -88,11 +88,10 @@ public final class EtchedServerSelfTest {
             }
         }
 
-        // 5. Test 5 village Bard houses template loading
-        for (String village : List.of("plains", "desert", "savanna", "snowy", "taiga")) {
-            ResourceLocation id = Etched.etchedPath("village/" + village + "/houses/" + village + "_bard_house_1");
-            boolean present = server.getStructureManager().get(id).isPresent();
-            Etched.LOGGER.info("[SelfTest] Structure {} loaded={}", id, present);
+        // 5. Verify all 10 items can be instantiated cleanly (Gate 3c /give parity)
+        for (ResourceLocation itemId : BuiltInRegistries.ITEM.keySet().stream().filter(id -> Etched.MOD_ID.equals(id.getNamespace())).sorted().toList()) {
+            ItemStack given = new ItemStack(BuiltInRegistries.ITEM.get(itemId));
+            Etched.LOGGER.info("[SelfTest] GiveItem {} -> empty={} maxStack={}", itemId, given.isEmpty(), given.getMaxStackSize());
         }
 
         // 6. Test BE placement & persistence across restart

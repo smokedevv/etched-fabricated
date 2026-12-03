@@ -99,6 +99,7 @@
 | `AlbumCoverComponent.java`, `PlayingRecordComponent.java`, `EtchedClientEvents.java` | `ItemStack#addToTooltip(DataComponentType, TooltipContext, Consumer, TooltipFlag)` (NeoForge зробив `public`; у ванілі `private`) | Додано `accessible method net/minecraft/world/item/ItemStack addToTooltip ...` у `etched.accesswidener` (виявлено компілятором у 3a) |
 | `EtchedTags.java` | `BlockTags.create(ResourceLocation)` (NeoForge-перевантаження; у ванілі лише `BlockTags.create(String)`) | Ванільний `TagKey.create(Registries.BLOCK, Etched.etchedPath("record_players"))` (виявлено компілятором у 3a) |
 | `MinecartJukebox.java` | `VehicleEntity#getDropItem()` (NeoForge зробив `protected`/`public`; у ванілі `package-private abstract`) | Додано `accessible method net/minecraft/world/entity/vehicle/VehicleEntity getDropItem ()Lnet/minecraft/world/item/Item;` у `etched.accesswidener` (виявлено компілятором у 3b) |
+| `AlbumCoverItemRenderer.java` | `SpriteContents#getOriginalImage()` (NeoForge-метод; у ванілі поле `originalImage` package-private) | Збережено посилання `private final NativeImage image` у `DynamicModelData` (виявлено компілятором у Фазі 4) |
 
 ---
 

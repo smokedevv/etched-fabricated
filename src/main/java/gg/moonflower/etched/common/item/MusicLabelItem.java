@@ -1,7 +1,11 @@
 package gg.moonflower.etched.common.item;
 
+import gg.moonflower.etched.client.screen.EditMusicLabelScreen;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.core.registry.EtchedComponents;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -17,11 +21,16 @@ public class MusicLabelItem extends Item {
         super(properties);
     }
 
+    @Environment(EnvType.CLIENT)
+    private void openMusicLabelEditScreen(Player player, InteractionHand hand, ItemStack stack) {
+        Minecraft.getInstance().setScreen(new EditMusicLabelScreen(player, hand, stack));
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
-            // EditMusicLabelScreen wired in Phase 4
+            this.openMusicLabelEditScreen(player, hand, stack);
         }
         player.awardStat(Stats.ITEM_USED.get(this));
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

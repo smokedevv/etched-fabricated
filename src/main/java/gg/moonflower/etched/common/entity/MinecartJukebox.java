@@ -1,9 +1,13 @@
 package gg.moonflower.etched.common.entity;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
+import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.core.registry.EtchedEntities;
 import gg.moonflower.etched.core.registry.EtchedItems;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -49,14 +53,14 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
 
     private void startPlaying(ItemStack stack, boolean restart) {
         if (PlayableRecord.isPlayableRecord(stack)) {
-            // PlayableRecord.playEntityRecord wired in Phase 4
+            PlayableRecord.playEntityRecord(this, stack, restart);
             this.entityData.set(DATA_ID_HAS_RECORD, true);
         }
     }
 
     private void stopPlaying() {
         if (this.entityData.get(DATA_ID_HAS_RECORD)) {
-            // PlayableRecord.stopEntityRecord wired in Phase 4
+            PlayableRecord.stopEntityRecord(this);
             this.entityData.set(DATA_ID_HAS_RECORD, false);
         }
     }
@@ -70,7 +74,14 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
     @Override
     public void tick() {
         super.tick();
-        // Client-side note particles wired in Phase 4
+        if (this.level().isClientSide()) {
+            if (this.random.nextInt(6) == 0) {
+                SoundInstance instance = SoundTracker.getEntitySound(this.getId());
+                if (instance != null && Minecraft.getInstance().getSoundManager().isActive(instance)) {
+                    this.level().addParticle(ParticleTypes.NOTE, this.getX(), this.getY() + 1.2D, this.getZ(), this.random.nextInt(25) / 24D, 0, 0);
+                }
+            }
+        }
     }
 
     @Override
