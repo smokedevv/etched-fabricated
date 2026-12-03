@@ -23,6 +23,17 @@ repositories {
 
 loom {
     accessWidenerPath = file("src/main/resources/${project.mod_id}.accesswidener")
+    runs {
+        server {
+            if (System.getProperty("etched.auditMixins") != null) {
+                vmArg "-Detched.auditMixins=${System.getProperty('etched.auditMixins')}"
+                vmArg "-Dmixin.debug.verify=true"
+            }
+            if (System.getProperty("etched.runSelfTest") != null) {
+                vmArg "-Detched.runSelfTest=${System.getProperty('etched.runSelfTest')}"
+            }
+        }
+    }
 }
 
 dependencies {

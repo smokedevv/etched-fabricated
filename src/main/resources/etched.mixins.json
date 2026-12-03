@@ -5,7 +5,16 @@
   "minVersion": "0.8",
   "client": [],
   "mixins": [
-    "StructureTemplatePoolAccessor"
+    "EntityMixin",
+    "GrindstoneInputSlotMixin",
+    "GrindstoneMenuMixin",
+    "NoteBlockMixin",
+    "StructureTemplatePoolAccessor",
+    "VillagerGoalPackagesMixin",
+    "component.JukeboxSongMixin",
+    "jukebox.JukeboxBlockEntityMixin",
+    "jukebox.JukeboxPlayableMixin",
+    "jukebox.JukeboxSongPlayerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

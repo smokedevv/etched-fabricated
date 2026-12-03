@@ -1,10 +1,14 @@
 package gg.moonflower.etched.core;
 
 import com.mojang.logging.LogUtils;
+import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
+import gg.moonflower.etched.common.sound.download.BandcampSource;
+import gg.moonflower.etched.common.sound.download.SoundCloudSource;
 import gg.moonflower.etched.core.registry.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
@@ -48,8 +52,12 @@ public class Etched implements ModInitializer {
         registerItemGroups();
         registerCauldronInteractions();
 
+        SoundSourceManager.registerSource(new SoundCloudSource());
+        SoundSourceManager.registerSource(new BandcampSource());
+
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             logRegisteredEtchedIds();
+            ServerLifecycleEvents.SERVER_STARTED.register(EtchedServerSelfTest::run);
         }
 
         LOGGER.info("Etched (Fabric 1.21.1) initialized.");
