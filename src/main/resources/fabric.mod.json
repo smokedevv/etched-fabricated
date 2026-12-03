@@ -20,7 +20,7 @@
   "custom": {
     "etched:resource_license": "All Rights Reserved (c) 2021 Moonflower Studio (assets/ and data/)"
   },
-  "icon": "etched.logo.png",
+  "icon": "etched.icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
