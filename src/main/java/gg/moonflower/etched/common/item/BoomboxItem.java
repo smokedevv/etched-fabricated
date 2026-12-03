@@ -3,6 +3,7 @@ package gg.moonflower.etched.common.item;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.common.component.PausedComponent;
 import gg.moonflower.etched.common.component.PlayingRecordComponent;
+import gg.moonflower.etched.common.menu.BoomboxMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import net.minecraft.ChatFormatting;
@@ -50,8 +51,7 @@ public class BoomboxItem extends Item implements ContainerItem {
 
     @Override
     public AbstractContainerMenu constructMenu(int containerId, Inventory inventory, Player player, int index) {
-        // BoomboxMenu wired in Phase 3b
-        return null;
+        return new BoomboxMenu(containerId, inventory, index);
     }
 
     @Override

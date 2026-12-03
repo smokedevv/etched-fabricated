@@ -1,14 +1,23 @@
 package gg.moonflower.etched.common.block;
 
 import com.mojang.serialization.MapCodec;
+import gg.moonflower.etched.common.blockentity.RadioBlockEntity;
+import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -21,6 +30,8 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -30,7 +41,6 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jetbrains.annotations.Nullable;
 
 public class RadioBlock extends BaseEntityBlock {
 
@@ -63,7 +73,12 @@ public class RadioBlock extends BaseEntityBlock {
             level.setBlock(pos, state.setValue(PORTAL, true), 3);
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
-        // RadioBlockEntity + RadioMenu ExtendedScreenHandlerFactory wired in Phase 3b
+        if (!level.isClientSide()) {
+            MenuProvider menuProvider = state.getMenuProvider(level, pos);
+            if (menuProvider != null) {
+                player.openMenu(menuProvider);
+            }
+        }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
@@ -81,6 +96,42 @@ public class RadioBlock extends BaseEntityBlock {
                 level.setBlock(pos, state.cycle(POWERED), 2);
             }
         }
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock())) {
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity instanceof RadioBlockEntity radio) {
+                if (radio.isPlaying()) {
+                    level.levelEvent(1011, pos, 0);
+                }
+                Clearable.tryClear(blockEntity);
+            }
+
+            super.onRemove(state, level, pos, newState, moving);
+        }
+    }
+
+    @Override
+    public MenuProvider getMenuProvider(BlockState blockState, Level level, BlockPos blockPos) {
+        return new ExtendedScreenHandlerFactory<String>() {
+            @Override
+            public String getScreenOpeningData(ServerPlayer player) {
+                String url = level.getBlockEntity(blockPos) instanceof RadioBlockEntity be ? be.getUrl() : null;
+                return url != null ? url : "";
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return CONTAINER_TITLE;
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int menuId, Inventory playerInventory, Player player) {
+                return new RadioMenu(menuId, ContainerLevelAccess.create(level, blockPos));
+            }
+        };
     }
 
     @Override
@@ -115,11 +166,9 @@ public class RadioBlock extends BaseEntityBlock {
         return state.setValue(ROTATION, mirror.mirror(state.getValue(ROTATION), 16));
     }
 
-    @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        // RadioBlockEntity wired in Phase 3b
-        return null;
+        return new RadioBlockEntity(pos, state);
     }
 
     @Override
@@ -135,5 +184,13 @@ public class RadioBlock extends BaseEntityBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(state.getValue(PORTAL) ? EtchedBlocks.PORTAL_RADIO_ITEM : EtchedBlocks.RADIO);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
+        if (!level.isClientSide()) {
+            return null;
+        }
+        return createTickerHelper(blockEntityType, EtchedBlocks.RADIO_BE, RadioBlockEntity::tickClient);
     }
 }

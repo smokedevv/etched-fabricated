@@ -1,12 +1,16 @@
 package gg.moonflower.etched.common.block;
 
+import gg.moonflower.etched.common.menu.EtchingMenu;
 import gg.moonflower.etched.core.Etched;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -44,8 +48,13 @@ public class EtchingTableBlock extends Block {
         if (level.isClientSide()) {
             return ItemInteractionResult.SUCCESS;
         }
-        // Menu provider wired in Phase 3b
+        player.openMenu(state.getMenuProvider(level, pos));
         return ItemInteractionResult.CONSUME;
+    }
+
+    @Override
+    public MenuProvider getMenuProvider(BlockState blockState, Level level, BlockPos blockPos) {
+        return new SimpleMenuProvider((menuId, playerInventory, player) -> new EtchingMenu(menuId, playerInventory, ContainerLevelAccess.create(level, blockPos)), CONTAINER_TITLE);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package gg.moonflower.etched.common.item;
 
 import gg.moonflower.etched.common.component.AlbumCoverComponent;
+import gg.moonflower.etched.common.menu.AlbumCoverMenu;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.EtchedComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,8 +51,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
 
     @Override
     public AbstractContainerMenu constructMenu(int containerId, Inventory inventory, Player player, int index) {
-        // AlbumCoverMenu wired in Phase 3b
-        return null;
+        return new AlbumCoverMenu(containerId, inventory, index);
     }
 
     @Override

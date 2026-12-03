@@ -2,15 +2,14 @@ package gg.moonflower.etched.core;
 
 import com.mojang.logging.LogUtils;
 import gg.moonflower.etched.common.component.MusicLabelComponent;
-import gg.moonflower.etched.core.registry.EtchedBlocks;
-import gg.moonflower.etched.core.registry.EtchedComponents;
-import gg.moonflower.etched.core.registry.EtchedItems;
-import gg.moonflower.etched.core.registry.EtchedSounds;
+import gg.moonflower.etched.core.registry.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.Registry;
 import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.ItemInteractionResult;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import org.slf4j.Logger;
 
+import java.util.List;
 import java.util.Map;
 
 public class Etched implements ModInitializer {
@@ -40,11 +40,41 @@ public class Etched implements ModInitializer {
         EtchedSounds.init();
         EtchedBlocks.init();
         EtchedItems.init();
+        EtchedEntities.init();
+        EtchedMenus.init();
+        EtchedRecipes.init();
+        EtchedVillagers.init();
 
         registerItemGroups();
         registerCauldronInteractions();
 
+        if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+            logRegisteredEtchedIds();
+        }
+
         LOGGER.info("Etched (Fabric 1.21.1) initialized.");
+    }
+
+    private static void logRegisteredEtchedIds() {
+        logRegistry("block", BuiltInRegistries.BLOCK);
+        logRegistry("item", BuiltInRegistries.ITEM);
+        logRegistry("block_entity_type", BuiltInRegistries.BLOCK_ENTITY_TYPE);
+        logRegistry("entity_type", BuiltInRegistries.ENTITY_TYPE);
+        logRegistry("menu", BuiltInRegistries.MENU);
+        logRegistry("recipe_serializer", BuiltInRegistries.RECIPE_SERIALIZER);
+        logRegistry("sound_event", BuiltInRegistries.SOUND_EVENT);
+        logRegistry("data_component_type", BuiltInRegistries.DATA_COMPONENT_TYPE);
+        logRegistry("point_of_interest_type", BuiltInRegistries.POINT_OF_INTEREST_TYPE);
+        logRegistry("villager_profession", BuiltInRegistries.VILLAGER_PROFESSION);
+    }
+
+    private static void logRegistry(String name, Registry<?> registry) {
+        List<String> ids = registry.keySet().stream()
+                .filter(id -> MOD_ID.equals(id.getNamespace()))
+                .map(ResourceLocation::toString)
+                .sorted()
+                .toList();
+        LOGGER.info("[RegistryAudit] {} ({}): {}", name, ids.size(), String.join(", ", ids));
     }
 
     private static void registerItemGroups() {

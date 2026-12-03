@@ -1,6 +1,8 @@
 package gg.moonflower.etched.common.block;
 
 import com.mojang.serialization.MapCodec;
+import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
+import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -14,6 +16,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -48,7 +52,10 @@ public class AlbumJukeboxBlock extends BaseEntityBlock {
         if (level.isClientSide()) {
             return ItemInteractionResult.SUCCESS;
         }
-        // AlbumJukeboxBlockEntity + ExtendedScreenHandlerFactory wired in Phase 3b
+
+        if (level.getBlockEntity(pos) instanceof AlbumJukeboxBlockEntity jukebox) {
+            player.openMenu(jukebox);
+        }
         return ItemInteractionResult.CONSUME;
     }
 
@@ -110,12 +117,19 @@ public class AlbumJukeboxBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
-        // AlbumJukeboxBlockEntity wired in Phase 3b
-        return null;
+        return new AlbumJukeboxBlockEntity(blockPos, blockState);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, POWERED, HAS_RECORD);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
+        if (!level.isClientSide()) {
+            return null;
+        }
+        return createTickerHelper(blockEntityType, EtchedBlocks.ALBUM_JUKEBOX_BE, AlbumJukeboxBlockEntity::tickClient);
     }
 }

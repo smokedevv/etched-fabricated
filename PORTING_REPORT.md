@@ -1,7 +1,7 @@
 # PORTING_REPORT.md — Звіт портування Etched (NeoForge 1.21.1 → Fabric 1.21.1)
 
 ## Поточний статус
-- **Поточна фаза:** Фаза 3a — Ядро (компоненти, звуки, блоки, предмети, creative tab, `EtchedConfig` Gson 1:1) — завершено, подано на чекпоінт 3a.
+- **Поточна фаза:** Фаза 3b — Ядро (block entities, 5 меню з `ExtendedScreenHandlerType`, 3 спец-рецепти, `MinecartJukebox`, селянин `Bard` + POI + 5 рівнів торгів + village houses) — завершено, подано на чекпоінт 3b.
 - **Джерело:** `https://github.com/jacksonhardaway/etched`, гілка `1.21.x`, коміт `9cecd79`, версія мода `5.1.0`, Minecraft `1.21.1`, Java `21`.
 - **Ліцензія:** Ресурси (`assets/`, `data/`) — All Rights Reserved © 2021 Moonflower Studio; код — `GPL-3.0-only` (визначено за вихідниками та `LICENSE`: жоден `.java`-файл не містить застереження «or any later version», а `gradle.properties` і `LICENSE` вказують саме GPL Version 3). Файл [LICENSE](file:///e:/theetched/LICENSE) скопійовано байт-в-байт з оригіналу та включено в зібраний jar (`LICENSE_etched`). У [fabric.mod.json](file:///e:/theetched/src/main/resources/fabric.mod.json) зафіксовано `"license": "GPL-3.0-only"` та `"custom": {"etched:resource_license": "All Rights Reserved (c) 2021 Moonflower Studio (assets/ and data/)"}` — підтверджено по логу `runServer`, що попереджень Fabric Loader про `fabric.mod.json` немає.
 
@@ -87,7 +87,58 @@
 ---
 
 ## Loader-залежні зміни (загальний журнал)
-1. **Формат конфігів (`toml → json`):** Замість `ModConfigSpec` (NeoForge TOML) у Фазі 3 буде реалізовано власну легковагову JSON-конфігурацію на вбудованому `Gson` (`config/etched-client.json`, `config/etched-server.json`) зі збереженням 1:1 усіх 4 ключів та дефолтних значень (`forceStereo=false`, `smoothParrotAnimation=true`, `useBoomboxMenu=false`, `useAlbumCoverMenu=false`).
+1. **Формат конфігів (`toml → json`):** Замість `ModConfigSpec` (NeoForge TOML) реалізовано власну легковагову JSON-конфігурацію на вбудованому `Gson` (`config/etched-client.json`, `config/etched-server.json`) зі збереженням 1:1 усіх 4 ключів та дефолтних значень (`forceStereo=false`, `smoothParrotAnimation=true`, `useBoomboxMenu=false`, `useAlbumCoverMenu=false`).
+
+### Аналіз читання конфігів та синхронізації (умова 1 чекпоінту 3a)
+| Конфіг / ключ | Де читається в оригіналі | Сторона виконання | Потрібна S2C-синхронізація? |
+|---|---|---|---|
+| `CLIENT_CONFIG.forceStereo` (`Game Feel / Force Stereo`) | `AbstractOnlineSoundInstance.java:59` | Лише клієнт | Ні |
+| `CLIENT_CONFIG.smoothParrotAnimation` (`Game Feel / Smooth Parrot Animation`) | `ParrotModelMixin.java:46` | Лише клієнт | Ні |
+| `SERVER_CONFIG.useBoomboxMenu` (`Boombox / Use boombox menu`) | `BoomboxItem.java:107, 120, 148` (`use`, `overrideStackedOnOther`, `overrideOtherStackedOnMe`) | **Клієнт і сервер** | **Так** — додати `ClientboundSyncConfigPacket` у Фазі 4 (відправка на `ServerPlayConnectionEvents.JOIN`, скидання на `ClientPlayConnectionEvents.DISCONNECT`) |
+| `SERVER_CONFIG.useAlbumCoverMenu` (`Album Cover / Use album cover menu`) | `AlbumCoverItem.java:37, 59, 94` (`use`, `overrideStackedOnOther`, `overrideOtherStackedOnMe`) | **Клієнт і сервер** | **Так** — у тому самому `ClientboundSyncConfigPacket` |
+
+### Верифікація `ExtendedScreenHandlerType` і всіх 5 меню (умова 5 чекпоінту 3a)
+Перевірено через `javap` по `fabric-screen-handler-api-v1-1.3.91+b559734419.jar`:
+- `ExtendedScreenHandlerType<T, D>(ExtendedFactory<T, D>, StreamCodec<? super RegistryFriendlyByteBuf, D>)`
+- `ExtendedScreenHandlerFactory<D> extends MenuProvider` (`D getScreenOpeningData(ServerPlayer)`)
+
+| Меню ID | Дані NeoForge при відкритті | Реалізація Fabric 1.21.1 |
+|---|---|---|
+| `etched:etching_table` | Немає | Ванільний `MenuType<EtchingMenu>` |
+| `etched:album_jukebox` | `buf.writeBlockPos(pos)` | `ExtendedScreenHandlerType<AlbumJukeboxMenu, BlockPos>(AlbumJukeboxMenu::new, BlockPos.STREAM_CODEC)` + `AlbumJukeboxBlockEntity implements ExtendedScreenHandlerFactory<BlockPos>` |
+| `etched:boombox` | Немає | Ванільний `MenuType<BoomboxMenu>` |
+| `etched:album_cover` | Немає | Ванільний `MenuType<AlbumCoverMenu>` |
+| `etched:radio` | `buf.writeUtf(url != null ? url : "")` | `ExtendedScreenHandlerType<RadioMenu, String>((id, inv, url) -> new RadioMenu(id, url), ByteBufCodecs.STRING_UTF8)` + `RadioBlock` `ExtendedScreenHandlerFactory<String>` |
+
+### Точний список 6 помилок логу `runServer` у 3a → 0 помилок у 3b (умова 3)
+1. `Couldn't load tag minecraft:acquirable_job_site as it is missing following references: etched:bard (from etched)` → **зникла в 3b** (`EtchedVillagers.BARD_POI`).
+2. `Couldn't load tag c:minecarts as it is missing following references: etched:jukebox_minecart (from etched)` → **зникла в 3b** (`EtchedEntities.JUKEBOX_MINECART`).
+3. `Couldn't load tag minecraft:village as it is missing following references: #minecraft:acquirable_job_site (from vanilla)` → каскад від #1, **зникла в 3b**.
+4. `Parsing error loading recipe etched:music_disc_cloning (Unknown registry key ... etched:music_disc_cloning)` → **зникла в 3b** (`EtchedRecipes.CLONE_MUSIC_DISC`).
+5. `Parsing error loading recipe etched:dye_music_label (Unknown registry key ... etched:dye_music_label)` → **зникла в 3b** (`EtchedRecipes.DYE_MUSIC_LABEL`).
+6. `Parsing error loading recipe etched:merge_music_label (Unknown registry key ... etched:merge_music_label)` → **зникла в 3b** (`EtchedRecipes.COMPLEX_MUSIC_LABEL`).
+
+### Паритет реєстрів (умова 2 — `[RegistryAudit]` у 3b проти upstream NeoForge 1.21.x)
+| Реєстр / ID | upstream (NeoForge 1.21.x) | fabric (Fabric 1.21.1 `[RegistryAudit]`) | Збіг |
+|---|---|---|---|
+| `block` (3) | `etched:album_jukebox`, `etched:etching_table`, `etched:radio` | `etched:album_jukebox`, `etched:etching_table`, `etched:radio` | ✅ 100% |
+| `item` (10) | `etched:album_cover`, `etched:album_jukebox`, `etched:blank_music_disc`, `etched:boombox`, `etched:etched_music_disc`, `etched:etching_table`, `etched:jukebox_minecart`, `etched:music_label`, `etched:portal_radio`, `etched:radio` | `etched:album_cover`, `etched:album_jukebox`, `etched:blank_music_disc`, `etched:boombox`, `etched:etched_music_disc`, `etched:etching_table`, `etched:jukebox_minecart`, `etched:music_label`, `etched:portal_radio`, `etched:radio` | ✅ 100% |
+| `block_entity_type` (2) | `etched:album_jukebox`, `etched:radio` | `etched:album_jukebox`, `etched:radio` | ✅ 100% |
+| `entity_type` (1) | `etched:jukebox_minecart` | `etched:jukebox_minecart` | ✅ 100% |
+| `menu` (5) | `etched:album_cover`, `etched:album_jukebox`, `etched:boombox`, `etched:etching_table`, `etched:radio` | `etched:album_cover`, `etched:album_jukebox`, `etched:boombox`, `etched:etching_table`, `etched:radio` | ✅ 100% |
+| `recipe_serializer` (3) | `etched:dye_music_label`, `etched:merge_music_label`, `etched:music_disc_cloning` | `etched:dye_music_label`, `etched:merge_music_label`, `etched:music_disc_cloning` | ✅ 100% |
+| `sound_event` (1) | `etched:ui.etching_table.take_result` | `etched:ui.etching_table.take_result` | ✅ 100% |
+| `data_component_type` (7) | `etched:album`, `etched:album_cover`, `etched:disc_appearance`, `etched:music`, `etched:music_label`, `etched:paused`, `etched:playing_record` | `etched:album`, `etched:album_cover`, `etched:disc_appearance`, `etched:music`, `etched:music_label`, `etched:paused`, `etched:playing_record` | ✅ 100% |
+| `point_of_interest_type` (1) | `etched:bard` | `etched:bard` | ✅ 100% |
+| `villager_profession` (1) | `etched:bard` | `etched:bard` | ✅ 100% |
+| **Разом** | **34 ID** | **34 ID** | **✅ 34/34 (0 розбіжностей)** |
+
+### Creative Tabs (`runClient`, умова 4)
+Оригінал не створює власної вкладки, а додає предмети у 3 ванільні вкладки в точному порядку (`EtchedClient.java:84-98`) — відтворено 1:1 в `Etched.java#registerItemGroups()`:
+- `TOOLS_AND_UTILITIES`: `music_label`, `blank_music_disc`, `boombox`, `album_cover`
+- `REDSTONE_BLOCKS`: `jukebox_minecart`
+- `FUNCTIONAL_BLOCKS`: `etching_table`, `album_jukebox`, `radio`
+Лог `runClient`: **0** missing model / missing texture / missing lang попереджень для `etched`; `config/etched-client.json` згенеровано 1:1.
 
 ---
 
@@ -102,4 +153,5 @@
 - **Ворота 0:** ✅ ПРОЙДЕНО (коміт `42e2011`).
 - **Ворота 1:** ✅ ПРОЙДЕНО з умовами (коміт `1d39efd`; умови 2 і 3 виконано, умова 1 `defaultRequire: 1` вже в `etched.mixins.json`, аудит-прогін буде виконано після переносу mixin-ів у Фазах 3–4).
 - **Ворота 2:** ✅ ПРОЙДЕНО з умовами (умови по `fabric.mod.json` / `GPL-3.0-only`, відсутність попереджень Loader та пункт перехресного завантаження світу в `MECHANICS_CHECKLIST.md` виконано в 3a).
-- **Фаза 3a:** ⏳ Очікує підтвердження чекпоінту (компоненти, звуки, блоки, предмети, creative tab, `EtchedConfig` Gson 1:1).
+- **Фаза 3a:** ✅ ПРОЙДЕНО з умовами (коміт `5a10499`; усі 5 умов виконано в 3b).
+- **Фаза 3b:** ⏳ Очікує підтвердження чекпоінту (BE, 5 меню, 3 спец-рецепти, `MinecartJukebox`, `Bard` + village houses, 34/34 паритет реєстрів, 0 помилок даних на сервері).

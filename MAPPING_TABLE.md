@@ -98,6 +98,7 @@
 | `boombox.json`, `boombox_playing.json` | `"loader": "neoforge:separate_transforms"` (3D в руках, 2D в GUI/ground/fixed) | Перенести у чистий ванільний/Fabric-сумісний рендер: `ModelLoadingPlugin` (завантаження `boombox_gui`, `boombox_in_hand`, `boombox_in_hand_playing`) + клієнтський `ItemRendererMixin` (або `SeparateTransformsBakedModel`), що підміняє модель для `GUI`/`GROUND`/`FIXED` на `boombox_gui`, зберігаючи 100% візуальний паритет |
 | `AlbumCoverComponent.java`, `PlayingRecordComponent.java`, `EtchedClientEvents.java` | `ItemStack#addToTooltip(DataComponentType, TooltipContext, Consumer, TooltipFlag)` (NeoForge зробив `public`; у ванілі `private`) | Додано `accessible method net/minecraft/world/item/ItemStack addToTooltip ...` у `etched.accesswidener` (виявлено компілятором у 3a) |
 | `EtchedTags.java` | `BlockTags.create(ResourceLocation)` (NeoForge-перевантаження; у ванілі лише `BlockTags.create(String)`) | Ванільний `TagKey.create(Registries.BLOCK, Etched.etchedPath("record_players"))` (виявлено компілятором у 3a) |
+| `MinecartJukebox.java` | `VehicleEntity#getDropItem()` (NeoForge зробив `protected`/`public`; у ванілі `package-private abstract`) | Додано `accessible method net/minecraft/world/entity/vehicle/VehicleEntity getDropItem ()Lnet/minecraft/world/item/Item;` у `etched.accesswidener` (виявлено компілятором у 3b) |
 
 ---
 
