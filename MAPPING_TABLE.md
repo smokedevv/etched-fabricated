@@ -96,6 +96,8 @@
 | `PlayableRecord.java`, `MusicLabelItem.java` | `@OnlyIn(Dist.CLIENT)` | `@Environment(EnvType.CLIENT)` (`net.fabricmc.api.Environment`, `net.fabricmc.api.EnvType`) |
 | `LevelRendererMixin.java:46,51` | `remap = false` на методі `playJukeboxSong` | ПРИБРАТИ `remap = false` (інакше зламається на intermediary mappings у production jar!) |
 | `boombox.json`, `boombox_playing.json` | `"loader": "neoforge:separate_transforms"` (3D в руках, 2D в GUI/ground/fixed) | Перенести у чистий ванільний/Fabric-сумісний рендер: `ModelLoadingPlugin` (завантаження `boombox_gui`, `boombox_in_hand`, `boombox_in_hand_playing`) + клієнтський `ItemRendererMixin` (або `SeparateTransformsBakedModel`), що підміняє модель для `GUI`/`GROUND`/`FIXED` на `boombox_gui`, зберігаючи 100% візуальний паритет |
+| `AlbumCoverComponent.java`, `PlayingRecordComponent.java`, `EtchedClientEvents.java` | `ItemStack#addToTooltip(DataComponentType, TooltipContext, Consumer, TooltipFlag)` (NeoForge зробив `public`; у ванілі `private`) | Додано `accessible method net/minecraft/world/item/ItemStack addToTooltip ...` у `etched.accesswidener` (виявлено компілятором у 3a) |
+| `EtchedTags.java` | `BlockTags.create(ResourceLocation)` (NeoForge-перевантаження; у ванілі лише `BlockTags.create(String)`) | Ванільний `TagKey.create(Registries.BLOCK, Etched.etchedPath("record_players"))` (виявлено компілятором у 3a) |
 
 ---
 

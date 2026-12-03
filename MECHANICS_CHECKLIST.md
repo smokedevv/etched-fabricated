@@ -114,6 +114,7 @@
 83. ⬜ Підключення 2 клієнтів до dedicated server: обидва чують Jukebox, Album Jukebox, Radio, Jukebox Minecart, Boombox без десинхронізації.
 84. ⬜ Збереження і перезавантаження світу / перезахід клієнта: стан Album Jukebox, Radio, Jukebox Minecart, компонентів предметів зберігається; музика відновлюється коректно.
 85. ⬜ Граничні випадки: порожня обкладинка/бумбокс/радіо, невалідний URL, відсутня мережа / 404 — без крашів, з коректним повідомленням.
+86. ⬜ **Перехресне завантаження світу (NeoForge → Fabric):** світ, збережений оригінальною NeoForge 1.21.1 збіркою з блоками, блок-ентіті та предметами Etched (диски, етикетки, бумбокс, обкладинки, альбомний програвач, радіо, вагонетка), завантажується у Fabric 1.21.1 без втрат даних/компонентів.
 
 ## 14. Опціональна інтеграція Sophisticated Core
-86. ⛔ **BLOCKER #1:** Реєстрація `EtchedDiscHandler` у `SophisticatedCoreCompat` та підтримка `StorageSoundHandler` у `SoundTracker`. Очікує рішення користувача (див. `PORTING_REPORT.md`).
+87. ⛔ **BLOCKER #1:** Реєстрація `EtchedDiscHandler` у `SophisticatedCoreCompat` та підтримка `StorageSoundHandler` у `SoundTracker`. Очікує рішення користувача (див. `PORTING_REPORT.md`).

@@ -1,9 +1,9 @@
 # PORTING_REPORT.md — Звіт портування Etched (NeoForge 1.21.1 → Fabric 1.21.1)
 
 ## Поточний статус
-- **Поточна фаза:** Фаза 2 — Ресурси та дані (завершено, подано на Ворота 2).
+- **Поточна фаза:** Фаза 3a — Ядро (компоненти, звуки, блоки, предмети, creative tab, `EtchedConfig` Gson 1:1) — завершено, подано на чекпоінт 3a.
 - **Джерело:** `https://github.com/jacksonhardaway/etched`, гілка `1.21.x`, коміт `9cecd79`, версія мода `5.1.0`, Minecraft `1.21.1`, Java `21`.
-- **Ліцензія:** Ресурси (`assets/`, `data/`) — All Rights Reserved © 2021 Moonflower Studio; код — `GPL-3.0`. Файл [LICENSE](file:///e:/theetched/LICENSE) скопійовано байт-в-байт з оригіналу та включено в зібраний jar (`LICENSE_etched`). У [fabric.mod.json](file:///e:/theetched/src/main/resources/fabric.mod.json) зафіксовано `"license": "GPL-3.0"` та примітку `"etched:resource_license": "All Rights Reserved (c) 2021 Moonflower Studio (assets/ and data/)"`.
+- **Ліцензія:** Ресурси (`assets/`, `data/`) — All Rights Reserved © 2021 Moonflower Studio; код — `GPL-3.0-only` (визначено за вихідниками та `LICENSE`: жоден `.java`-файл не містить застереження «or any later version», а `gradle.properties` і `LICENSE` вказують саме GPL Version 3). Файл [LICENSE](file:///e:/theetched/LICENSE) скопійовано байт-в-байт з оригіналу та включено в зібраний jar (`LICENSE_etched`). У [fabric.mod.json](file:///e:/theetched/src/main/resources/fabric.mod.json) зафіксовано `"license": "GPL-3.0-only"` та `"custom": {"etched:resource_license": "All Rights Reserved (c) 2021 Moonflower Studio (assets/ and data/)"}` — підтверджено по логу `runServer`, що попереджень Fabric Loader про `fabric.mod.json` немає.
 
 ---
 
@@ -101,4 +101,5 @@
 ## Історія воріт
 - **Ворота 0:** ✅ ПРОЙДЕНО (коміт `42e2011`).
 - **Ворота 1:** ✅ ПРОЙДЕНО з умовами (коміт `1d39efd`; умови 2 і 3 виконано, умова 1 `defaultRequire: 1` вже в `etched.mixins.json`, аудит-прогін буде виконано після переносу mixin-ів у Фазах 3–4).
-- **Ворота 2:** ⏳ Очікує підтвердження користувача.
+- **Ворота 2:** ✅ ПРОЙДЕНО з умовами (умови по `fabric.mod.json` / `GPL-3.0-only`, відсутність попереджень Loader та пункт перехресного завантаження світу в `MECHANICS_CHECKLIST.md` виконано в 3a).
+- **Фаза 3a:** ⏳ Очікує підтвердження чекпоінту (компоненти, звуки, блоки, предмети, creative tab, `EtchedConfig` Gson 1:1).
