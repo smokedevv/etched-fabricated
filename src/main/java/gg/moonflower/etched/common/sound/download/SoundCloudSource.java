@@ -109,7 +109,7 @@ public class SoundCloudSource implements SoundDownloadSource {
                     continue;
                 }
 
-                urls.put(format, GsonHelper.getAsString(transcodingJson, "url"));
+                urls.putIfAbsent(format, GsonHelper.getAsString(transcodingJson, "url"));
             }
 
             for (Format format : Format.FORMATS) {
@@ -130,15 +130,47 @@ public class SoundCloudSource implements SoundDownloadSource {
                 }
             }
 
+            if (hasEncryptedTranscoding(media)) {
+                throw new IOException("SoundCloud track is DRM-protected and cannot be played");
+            }
             throw new IOException("Could not find an audio source");
         });
     }
 
+    private static boolean hasSupportedTranscoding(JsonArray media) {
+        for (int i = 0; i < media.size(); i++) {
+            JsonElement el = media.get(i);
+            if (el.isJsonObject() && el.getAsJsonObject().has("format")) {
+                JsonElement formatEl = el.getAsJsonObject().get("format");
+                if (formatEl.isJsonObject() && Format.parse(formatEl.getAsJsonObject()) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasEncryptedTranscoding(JsonArray media) {
+        for (int i = 0; i < media.size(); i++) {
+            JsonElement el = media.get(i);
+            if (el.isJsonObject() && el.getAsJsonObject().has("format")) {
+                JsonElement formatEl = el.getAsJsonObject().get("format");
+                if (formatEl.isJsonObject()) {
+                    JsonElement protocol = formatEl.getAsJsonObject().get("protocol");
+                    if (protocol != null && protocol.isJsonPrimitive() && protocol.getAsString().toLowerCase(Locale.ROOT).contains("encrypted")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public enum Format {
-        OGG_PROGRESSIVE, MP3_PROGRESSIVE, OGG_HLS, MP3_HLS;
+        OGG_PROGRESSIVE, MP3_PROGRESSIVE, OGG_HLS, MP3_HLS, AAC_HLS;
 
         public boolean isHls() {
-            return this == OGG_HLS || this == MP3_HLS;
+            return this == OGG_HLS || this == MP3_HLS || this == AAC_HLS;
         }
 
         private static final Format[] FORMATS = values();
@@ -149,28 +181,27 @@ public class SoundCloudSource implements SoundDownloadSource {
                 return null;
             }
 
-            boolean mp3;
-            String typeString = type.getAsString().toLowerCase(Locale.ROOT);
-            if (typeString.startsWith("audio/ogg")) {
-//                mp3 = false;
-                return null;
-            } else if (typeString.startsWith("audio/mpeg")) {
-                mp3 = true;
-            } else {
-                return null;
-            }
-
             JsonElement protocol = format.get("protocol");
             if (protocol == null || !protocol.isJsonPrimitive()) {
                 return null;
             }
 
+            String typeString = type.getAsString().toLowerCase(Locale.ROOT);
             String protocolString = protocol.getAsString().toLowerCase(Locale.ROOT);
-            return switch (protocolString) {
-                case "hls" -> mp3 ? MP3_HLS : OGG_HLS;
-                case "progressive" -> mp3 ? MP3_PROGRESSIVE : OGG_PROGRESSIVE;
-                default -> null;
-            };
+
+            if (typeString.startsWith("audio/ogg")) {
+                return null;
+            } else if (typeString.equals("audio/mpeg") || typeString.startsWith("audio/mpeg;")) {
+                return switch (protocolString) {
+                    case "hls" -> MP3_HLS;
+                    case "progressive" -> MP3_PROGRESSIVE;
+                    default -> null;
+                };
+            } else if (typeString.startsWith("audio/mp4")) {
+                return "hls".equals(protocolString) ? AAC_HLS : null;
+            } else {
+                return null;
+            }
         }
     }
 
@@ -203,6 +234,16 @@ public class SoundCloudSource implements SoundDownloadSource {
                 }
 
                 return tracks;
+            }
+
+            if (json.has("media") && json.get("media").isJsonObject()) {
+                JsonArray media = GsonHelper.getAsJsonArray(json.getAsJsonObject("media"), "transcodings", new JsonArray());
+                if (!hasSupportedTranscoding(media)) {
+                    if (hasEncryptedTranscoding(media)) {
+                        throw new IOException("SoundCloud track is DRM-protected and cannot be played");
+                    }
+                    throw new IOException("Could not find a supported audio format on SoundCloud");
+                }
             }
 
             return Collections.singletonList(new TrackData(url, artist, Component.literal(title)));

@@ -36,6 +36,9 @@ dependencies {
 
     implementation "com.github.umjammer:jlayer:${project.jlayer_version}"
     include "com.github.umjammer:jlayer:${project.jlayer_version}"
+
+    implementation "com.tianscar.javasound:jaad:${project.jaad_version}"
+    include "com.tianscar.javasound:jaad:${project.jaad_version}"
 }
 
 processResources {

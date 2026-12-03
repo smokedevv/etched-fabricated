@@ -82,8 +82,8 @@ public final class M3uParser {
                 if (!extendedHeader) {
                     throw new IOException("Invalid Header");
                 }
-                if (version != 6) {
-                    throw new IOException("Invalid M3u Version, expected 6, got " + version);
+                if (version != 6 && version != 7) {
+                    throw new IOException("Invalid M3u Version, expected 6 or 7, got " + version);
                 }
                 break;
             }

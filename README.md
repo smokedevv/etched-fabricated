@@ -14,12 +14,12 @@ An **unofficial Fabric 1.21.1 port** of [Etched](https://github.com/jacksonharda
 - **Dependencies:** [Fabric API](https://modrinth.com/mod/fabric-api) (`0.116.18+1.21.1` or compatible `1.21.1` build)
 - **Java:** Java `21`
 
-*(JLayer `1.0.3` for MP3 decoding is bundled inside the mod JAR via Jar-in-Jar.)*
+*(JLayer `1.0.3` for MP3 decoding and JAAD `0.9.4` for MP4/fMP4 AAC decoding are bundled inside the mod JAR via Jar-in-Jar.)*
 
 ---
 
 ## Features (1:1 Behavioral Parity with Etched 5.1.0)
-- **Etching Table:** Etch custom music discs from direct HTTP(S) audio URLs (**OGG**, **WAV**, **MP3**, **M3U**), **SoundCloud**, **Bandcamp**, or local `minecraft:` sound events, with 6 customizable disc label patterns and custom dye colors.
+- **Etching Table:** Etch custom music discs from direct HTTP(S) audio URLs (**OGG**, **WAV**, **MP3**, **MP4/AAC**, **M3U**), **SoundCloud** (MP3 and unencrypted HLS AAC), **Bandcamp**, or local `minecraft:` sound events, with 6 customizable disc label patterns and custom dye colors.
 - **Music Labels & Blank Music Discs:** Editable artist/title labels, dyeable & mergeable two-tone labels, water cauldron color washing, and music disc cloning (`#c:music_discs`).
 - **Album Jukebox:** 9-slot jukebox that plays discs and multi-track albums sequentially, with Previous/Next track controls, redstone pause, hopper & comparator support.
 - **Radio & Portal Radio:** 16-direction rotatable radio supporting live audio streams & direct URLs, convertible to Portal Radio via Cake or throwing into a Nether Portal.
@@ -45,7 +45,7 @@ Server-side menu toggles are automatically synchronized to connecting clients on
 ## Known Limitations & Differences from Upstream
 - **Sophisticated Core Integration:** Disabled in this release (`SOPHSTICATED_CORE_LOADED = false`) since there is no official Fabric port of Sophisticated Core.
 - **Village Bard Houses:** Removed along with `StructureTemplatePoolAccessor` (in upstream MC 1.21.1 the `.nbt` files were stored under the legacy `structures/` directory instead of `structure/` and did not load in-game). The Bard villager, POI, Note Block workstation, and all 5 trade tiers remain completely intact.
-- **SoundCloud Go+ / Geo-Restricted Tracks:** SoundCloud's API serves 30-second previews (`policy: "SNIP"`) for Go+ or regionally restricted tracks — this is identical to upstream Etched.
+- **SoundCloud Go+ / DRM-Protected Tracks:** Unencrypted SoundCloud HLS AAC (`audio/mp4`) tracks are supported; however, DRM-encrypted tracks (`cbc-encrypted-hls` / `ctr-encrypted-hls`) are rejected early in the Etching Table with a clear error message, and SoundCloud Go+ / regionally restricted tracks (`policy: "SNIP"`) still serve 30-second previews from SoundCloud's servers.
 
 ---
 

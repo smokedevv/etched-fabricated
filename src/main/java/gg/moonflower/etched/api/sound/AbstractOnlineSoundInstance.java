@@ -6,6 +6,7 @@ import gg.moonflower.etched.api.sound.stream.MonoWrapper;
 import gg.moonflower.etched.api.sound.stream.RawAudioStream;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.api.util.Mp3InputStream;
+import gg.moonflower.etched.api.util.Mp4AacInputStream;
 import gg.moonflower.etched.api.util.WaveDataReader;
 import gg.moonflower.etched.client.sound.EmptyAudioStream;
 import gg.moonflower.etched.client.sound.SoundCache;
@@ -103,9 +104,9 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance implement
         return SoundCache.getAudioStream(onlineSound.getURL(), onlineSound.getProgressListener(), onlineSound.getAudioFileType()).thenCompose(AudioSource::openStream).thenApplyAsync(stream -> {
             onlineSound.getProgressListener().progressStartLoading();
             try {
-                InputStream is = new BufferedInputStream(stream);
+                InputStream is = new BufferedInputStream(stream, 65536);
                 assert is.markSupported();
-                is.mark(8192);
+                is.mark(65536);
 
                 // Try loading as OGG
                 try {
@@ -121,23 +122,32 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance implement
                     } catch (Exception e1) {
                         is.reset();
 
-                        // Try loading as MP3
+                        // Try loading as MP4/fMP4 AAC (e.g. unencrypted SoundCloud HLS AAC)
                         try {
-                            Mp3InputStream mp3InputStream = new Mp3InputStream(is);
-                            return getStream(repeatInstantly ? new LoopingAudioStream(input -> new RawAudioStream(mp3InputStream.getFormat(), input), mp3InputStream) : new RawAudioStream(mp3InputStream.getFormat(), mp3InputStream), sound);
+                            Mp4AacInputStream aacInputStream = new Mp4AacInputStream(is);
+                            return getStream(repeatInstantly ? new LoopingAudioStream(input -> new RawAudioStream(aacInputStream.getFormat(), input), aacInputStream) : new RawAudioStream(aacInputStream.getFormat(), aacInputStream), sound);
                         } catch (Exception e2) {
-                            UnsupportedAudioFileException cause = new UnsupportedAudioFileException("Could not load as OGG, WAV, OR MP3");
+                            is.reset();
 
+                            // Try loading as MP3
                             try {
-                                is.close();
+                                Mp3InputStream mp3InputStream = new Mp3InputStream(is);
+                                return getStream(repeatInstantly ? new LoopingAudioStream(input -> new RawAudioStream(mp3InputStream.getFormat(), input), mp3InputStream) : new RawAudioStream(mp3InputStream.getFormat(), mp3InputStream), sound);
                             } catch (Exception e3) {
-                                cause.addSuppressed(e3);
-                            }
+                                UnsupportedAudioFileException cause = new UnsupportedAudioFileException("Could not load as OGG, WAV, MP4/AAC, OR MP3");
 
-                            cause.addSuppressed(e);
-                            cause.addSuppressed(e1);
-                            cause.addSuppressed(e2);
-                            throw new CompletionException(cause);
+                                try {
+                                    is.close();
+                                } catch (Exception e4) {
+                                    cause.addSuppressed(e4);
+                                }
+
+                                cause.addSuppressed(e);
+                                cause.addSuppressed(e1);
+                                cause.addSuppressed(e2);
+                                cause.addSuppressed(e3);
+                                throw new CompletionException(cause);
+                            }
                         }
                     }
                 }
