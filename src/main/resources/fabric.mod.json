@@ -16,6 +16,9 @@
     "issues": "https://github.com/jacksonhardaway/etched/issues"
   },
   "license": "${mod_license}",
+  "custom": {
+    "etched:resource_license": "All Rights Reserved (c) 2021 Moonflower Studio (assets/ and data/)"
+  },
   "icon": "etched.logo.png",
   "environment": "*",
   "entrypoints": {
